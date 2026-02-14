@@ -1,13 +1,30 @@
 from src.csv_reader import read_csv
+from src.remove_data import remove_weekends, remove_operation_codes
+
 
 def main():
     PATH_TO_CSV = "./data/test_data.csv"
 
-    row_csv_data = read_csv(PATH_TO_CSV)
+    df = read_csv(PATH_TO_CSV)
 
-    print(row_csv_data)
-    print(type(row_csv_data))
-    print(row_csv_data.dtypes)
+    print("Исходный DataFrame:")
+    print(df)
+
+    print("\nТипы данных:")
+    print(df.dtypes)
+
+    df_weekdays = remove_weekends(df)
+
+    print("\nDataFrame после удаления выходных:")
+    print(df_weekdays)
+
+    # Пример удаления строк по списку OPERATION_CODE
+    codes_to_remove = ["/business-cards/удаление",]
+
+    df_filtered = remove_operation_codes(df_weekdays, codes_to_remove)
+
+    print("\nDataFrame после удаления OPERATION_CODE:", codes_to_remove)
+    print(df_filtered)
 
 if __name__ == "__main__":
     main()
