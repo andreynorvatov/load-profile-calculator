@@ -1,6 +1,6 @@
 from src.csv_reader import read_csv
 from src.remove_data import remove_weekends, remove_operation_codes
-from src.aggregation import aggregate_by_hour_and_day
+from src.aggregation import aggregate_by_hour_and_day, calculate_daily_statistics
 
 def main():
     # PATH_TO_CSV = "./data/test_data.csv"
@@ -23,13 +23,17 @@ def main():
     codes_to_remove = ["/business-cards/удаление",]
 
     df_filtered = remove_operation_codes(df_weekdays, codes_to_remove)
-
     print("\nDataFrame после удаления OPERATION_CODE:", codes_to_remove)
     print(df_filtered)
     
     df_aggregate_by_hour_and_day = aggregate_by_hour_and_day(df_filtered)
     print("\nDataFrame агрегированный по дат и времени")
     print(df_aggregate_by_hour_and_day)
+    
+    df_calculate_daily_statistics = calculate_daily_statistics(df_aggregate_by_hour_and_day)
+    print("\nDataFrame Интенсивность в пик-час каждого дня")
+    print(df_calculate_daily_statistics)
+    
 
 if __name__ == "__main__":
     main()
@@ -106,3 +110,31 @@ if __name__ == "__main__":
     #         >>> print(df.head())
     #     """
     #     return read_csv(filepath, **kwargs)
+
+# Обнови aggregate_by_hour_and_day, что бы процентно распределение вычислялось вот так
+
+# Ср.знач за все дни,	Процентное соотношение часа к макс.часу
+# 4	3%
+# 0	0%
+# 0	0%
+# 0	0%
+# 2	1%
+# 5	3%
+# 3	2%
+# 7	5%
+# 17	11%
+# 10	6%
+# 53	34%
+# 71	46%
+# 83	54%
+# 98	64%
+# 139	90%
+# 123	80%
+# 154	100%
+# 129	84%
+# 78	51%
+# 34	22%
+# 14	9%
+# 2	1%
+# 3	2%
+# 5	3%

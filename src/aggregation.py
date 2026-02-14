@@ -91,11 +91,66 @@ def aggregate_by_hour_and_day(
     # Общее количество операций по часам (сумма по всем дням)
     total_by_hour = pivot.sum(axis=1)
     # Процентное распределение: (операции в час / общее количество) * 100
-    percent_series = (total_by_hour / total_by_hour.sum()) * 100
+    # percent_series = (total_by_hour / total_by_hour.sum()) * 100
 
     # Добавляем статистики как новые колонки
     pivot['Ср.знач'] = mean_series
     pivot['90%'] = p90_series
-    pivot['Процентное распределение'] = percent_series
+    # pivot['Процентное распределение'] = percent_series
 
     return pivot
+
+
+def calculate_daily_statistics(
+    df_aggregate_by_hour_and_day: pd.DataFrame
+) -> pd.Series:
+    """
+    Вычисляет максимальные значения для каждой колонки (по всем часам).
+    
+    Для каждой колонки DATE, а также для колонок 'Ср.знач' и '90%'
+    находит максимальное значение по всем строкам (часам).
+
+    Args:
+        df_aggregate_by_hour_and_day: DataFrame с часами в строках и датами в колонках,
+                                      как возвращает aggregate_by_hour_and_day.
+
+    Returns:
+        Series с максимальными значениями, где индекс - названия колонок
+        (даты, 'Ср.знач', '90%').
+
+    Raises:
+        ValueError: Если в DataFrame не найдено ни колонок с датами (тип Timestamp),
+                    ни статистических колонок 'Ср.знач' и '90%'.
+
+    Example:
+        >>> df_pivot = aggregate_by_hour_and_day(original_df)
+        >>> daily_max = calculate_daily_statistics(df_pivot)
+        >>> print(daily_max)
+        2023-06-19 00:00:00    163.0
+        2023-06-20 00:00:00    220.0
+        ...
+        Ср.знач                138.6
+        90%                   240.8
+    """
+    # Отбираем колонки с датами (тип Timestamp)
+    date_columns = [col for col in df_aggregate_by_hour_and_day.columns if isinstance(col, pd.Timestamp)]
+    
+    # Также добавляем колонки 'Ср.знач' и '90%', если они есть
+    additional_columns = []
+    for col_name in ['Ср.знач', '90%']:
+        if col_name in df_aggregate_by_hour_and_day.columns:
+            additional_columns.append(col_name)
+    
+    # Объединяем все колонки, для которых нужно вычислить максимум
+    target_columns = date_columns + additional_columns
+    
+    if len(target_columns) == 0:
+        raise ValueError("В DataFrame не найдено колонок с датами (тип Timestamp) или статистических колонок 'Ср.знач' и '90%'")
+    
+    # Выбираем только целевые колонки
+    target_df = df_aggregate_by_hour_and_day[target_columns]
+    
+    # Вычисляем максимум по каждой колонке (по всем строкам)
+    max_series = target_df.max(axis=0)
+    
+    return max_series
