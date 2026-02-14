@@ -31,28 +31,17 @@ def normalize_distribution(dist: Dict[int, float]) -> Dict[int, float]:
 def generate_stats(
     start_date: datetime,
     end_date: datetime,
-    weekday_distribution: Dict[int, float],
+    min_calls_per_day: int,
+    max_calls_per_day: int,
     hour_distribution: Dict[int, float],
-    total_calls_per_day: int,
     endpoint_weights: Dict[str, float],
-    day_variation_percent: float = 0.1
 ) -> List[Tuple[str, int, str, int]]:
     """
     Генерирует статистику вызовов API.
     
-    Параметры вариации:
-    - day_variation_percent: добавляет случайный разброс в общее количество вызовов
-                             за каждый день. Значение 0.1 означает ±10% вариации
-                             от базового значения. Применяется ко всем дням,
-                             но общая сумма вызовов сохраняется (коэффициенты
-                             нормализуются). Это создает естественный разброс
-                             значений OPERATION_COUNT для одинаковых комбинаций
-                             (эндпоинт, день, час) в разные дни.
-    
     Returns:
         Список кортежей (OPERATION_CODE, OPERATION_COUNT, DATE, HOUR)
     """
-    weekday_dist = normalize_distribution(weekday_distribution)
     hour_dist = normalize_distribution(hour_distribution)
 
     endpoints = list(endpoint_weights.keys())
@@ -65,41 +54,11 @@ def generate_stats(
         date_list.append(current_date)
         current_date += timedelta(days=1)
 
-    # Шаг 1: Вычисляем базовое количество вызовов для каждого дня (без вариации)
-    base_day_calls_list = []
-    total_base_calls = 0
+    # Генерируем случайное количество вызовов для каждого дня в заданном диапазоне
+    day_calls_map = {}
     for date in date_list:
-        weekday = date.weekday()
-        base_calls = total_calls_per_day * weekday_dist[weekday]
-        base_day_calls_list.append((date, base_calls))
-        total_base_calls += base_calls
-
-    # Шаг 2: Генерируем случайные коэффициенты вариации для каждого дня
-    day_factors = []
-    if day_variation_percent > 0:
-        for _ in range(len(date_list)):
-            # Случайный коэффициент в диапазоне [1 - variation, 1 + variation]
-            factor = random.uniform(1 - day_variation_percent, 1 + day_variation_percent)
-            day_factors.append(factor)
-        # Нормализуем коэффициенты, чтобы среднее = 1.0 (сохраняем общую сумму)
-        avg_factor = sum(day_factors) / len(day_factors)
-        day_factors = [f / avg_factor for f in day_factors]
-    else:
-        day_factors = [1.0] * len(date_list)
-
-    # Шаг 3: Применяем коэффициенты и вычисляем целочисленные значения
-    weekday_total_calls: Dict[int, int] = {i: 0 for i in range(7)}
-    day_calls_map = {}  # дата -> количество вызовов в этот день
-    
-    for (date, base_calls), factor in zip(base_day_calls_list, day_factors):
-        day_calls = int(round(base_calls * factor))
-        # Гарантируем минимум 1 вызова, если базовое было > 0
-        if base_calls > 0 and day_calls == 0:
-            day_calls = 1
-        weekday = date.weekday()
-        weekday_total_calls[weekday] += day_calls
-        day_calls_map[date] = day_calls
-
+        day_total = random.randint(min_calls_per_day, max_calls_per_day)
+        day_calls_map[date] = day_total
     results = []
 
     for date in date_list:
@@ -154,8 +113,9 @@ def generate_stats(
 START_DATE = datetime(2026, 2, 9)
 END_DATE = datetime(2026, 2, 15)
 
-# Базовое количество вызовов в день
-TOTAL_CALLS_PER_DAY = 2000
+# Допустимый диапазон количества вызовов в день
+MIN_TOTAL_CALLS_PER_DAY = 1
+MAX_TOTAL_CALLS_PER_DAY = 1_000_000
 
 # Распределение по дням недели (0=понедельник, 6=воскресенье)
 # Сумма должна быть 100 (или любое другое число, нормализуется)
@@ -200,11 +160,10 @@ def main():
     results = generate_stats(
         start_date=START_DATE,
         end_date=END_DATE,
-        weekday_distribution=WEEKDAY_DISTRIBUTION,
+        min_calls_per_day=MIN_TOTAL_CALLS_PER_DAY,
+        max_calls_per_day=MAX_TOTAL_CALLS_PER_DAY,
         hour_distribution=HOUR_DISTRIBUTION,
-        total_calls_per_day=TOTAL_CALLS_PER_DAY,
-        endpoint_weights=ENDPOINT_WEIGHTS,
-        day_variation_percent=DAY_VARIATION_PERCENT
+        endpoint_weights=ENDPOINT_WEIGHTS
     )
 
     with open(OUTPUT_FILE, 'w', encoding='utf-8') as f:
