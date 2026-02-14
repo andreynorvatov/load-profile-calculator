@@ -1,6 +1,6 @@
 from src.csv_reader import read_csv
 from src.remove_data import remove_weekends, remove_operation_codes
-from src.aggregation import aggregate_by_hour_and_day, calculate_daily_statistics
+from src.aggregation import aggregate_by_hour_and_day, calculate_daily_statistics, get_mean_and_p90, find_hours_by_stats, get_hourly_values_for_stats
 
 def main():
     # PATH_TO_CSV = "./data/test_data.csv"
@@ -33,6 +33,27 @@ def main():
     df_calculate_daily_statistics = calculate_daily_statistics(df_aggregate_by_hour_and_day)
     print("\nDataFrame Интенсивность в пик-час каждого дня")
     print(df_calculate_daily_statistics)
+    
+    stats = get_mean_and_p90(df_calculate_daily_statistics)
+    print("\nИзвлеченные статистики:")
+    print(f"Среднее (Ср.знач): {stats['mean']}")
+    print(f"90-й перцентиль (90%): {stats['p90']}")
+    
+    hours = find_hours_by_stats(df_aggregate_by_hour_and_day, stats)
+    print("\nЧасы, соответствующие статистикам:")
+    print(f"Час для среднего значения (mean_hour): {hours['mean_hour']}")
+    print(f"Час для 90-го перцентиля (p90_hour): {hours['p90_hour']}")
+    
+    # Получаем значения по дням для найденных часов
+    hourly_values = get_hourly_values_for_stats(df_aggregate_by_hour_and_day, hours)
+    print("\nЗначения по дням для mean_hour и p90_hour:")
+    for hour_type, day_values in hourly_values.items():
+        if day_values is None:
+            print(f"{hour_type}: не найден")
+        else:
+            print(f"{hour_type}:")
+            for date, value in day_values.items():
+                print(f"  {date.date()}: {value}")
     
 
 if __name__ == "__main__":

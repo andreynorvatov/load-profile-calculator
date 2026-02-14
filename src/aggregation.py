@@ -1,5 +1,5 @@
 import pandas as pd
-from typing import Union
+from typing import Union, Dict
 
 
 def aggregate_by_hour_and_day(
@@ -154,3 +154,148 @@ def calculate_daily_statistics(
     max_series = target_df.max(axis=0)
     
     return max_series
+
+
+def get_mean_and_p90(daily_stats: pd.Series) -> Dict[str, float]:
+    """
+    Извлекает среднее значение (Ср.знач) и 90-й перцентиль (90%) из Series,
+    возвращаемой calculate_daily_statistics.
+
+    Args:
+        daily_stats: Series с результатами calculate_daily_statistics, где индекс
+                     содержит даты и статистические колонки 'Ср.знач' и '90%'.
+
+    Returns:
+        Словарь с ключами 'mean' (среднее значение) и 'p90' (90-й перцентиль).
+
+    Raises:
+        ValueError: Если в Series не найдены обязательные колонки 'Ср.знач' и/или '90%'.
+    """
+    mean_value = daily_stats.get('Ср.знач')
+    p90_value = daily_stats.get('90%')
+    
+    if mean_value is None or p90_value is None:
+        raise ValueError("В Series не найдены обязательные колонки 'Ср.знач' и/или '90%'")
+    
+    return {'mean': mean_value, 'p90': p90_value}
+
+
+def find_hours_by_stats(
+    df_aggregate_by_hour_and_day: pd.DataFrame,
+    stats: Dict[str, float],
+    tolerance: float = 1e-6
+) -> Dict[str, Union[int, None]]:
+    """
+    Находит значения HOUR, соответствующие заданным stats['mean'] и stats['p90'],
+    в колонках 'Ср.знач' и '90%' DataFrame df_aggregate_by_hour_and_day.
+
+    Args:
+        df_aggregate_by_hour_and_day: DataFrame с часами в индексе и колонками
+                                      'Ср.знач', '90%' (как возвращает aggregate_by_hour_and_day).
+        stats: Словарь с ключами 'mean' и 'p90', значениями которых нужно найти.
+        tolerance: Допуск для сравнения float значений (по умолчанию 1e-6).
+
+    Returns:
+        Словарь с ключами 'mean_hour' и 'p90_hour', значениями - соответствующие часы (int)
+        или None, если значение не найдено в пределах tolerance.
+
+    Raises:
+        ValueError: Если в DataFrame не найдены колонки 'Ср.знач' и/или '90%'.
+
+    Example:
+        >>> df_pivot = aggregate_by_hour_and_day(df)
+        >>> daily_stats = calculate_daily_statistics(df_pivot)
+        >>> stats = get_mean_and_p90(daily_stats)
+        >>> hours = find_hours_by_stats(df_pivot, stats)
+        >>> print(hours)
+        {'mean_hour': 10, 'p90_hour': 11}
+    """
+    required_stat_columns = ['Ср.знач', '90%']
+    missing_columns = [col for col in required_stat_columns if col not in df_aggregate_by_hour_and_day.columns]
+    
+    if missing_columns:
+        raise ValueError(f"В DataFrame не найдены колонки: {missing_columns}")
+    
+    mean_target = stats.get('mean')
+    p90_target = stats.get('p90')
+    
+    if mean_target is None or p90_target is None:
+        raise ValueError("В словаре stats отсутствуют обязательные ключи 'mean' и/или 'p90'")
+    
+    mean_hour = None
+    p90_hour = None
+    
+    # Поиск часа для среднего значения (Ср.знач)
+    for hour, value in df_aggregate_by_hour_and_day['Ср.знач'].items():
+        if abs(value - mean_target) <= tolerance:
+            mean_hour = hour
+            break
+    
+    # Поиск часа для 90-го перцентиля (90%)
+    for hour, value in df_aggregate_by_hour_and_day['90%'].items():
+        if abs(value - p90_target) <= tolerance:
+            p90_hour = hour
+            break
+    
+    return {'mean_hour': mean_hour, 'p90_hour': p90_hour}
+
+
+def get_hourly_values_for_stats(
+    df_aggregate_by_hour_and_day: pd.DataFrame,
+    hours: Dict[str, int]
+) -> Dict[str, Union[Dict[pd.Timestamp, float], None]]:
+    """
+    Находит значения за указанные часы (mean_hour и p90_hour) по каждому дню
+    в DataFrame df_aggregate_by_hour_and_day.
+
+    Args:
+        df_aggregate_by_hour_and_day: DataFrame с часами в индексе и колонками
+                                      с датами (Timestamp), 'Ср.знач', '90%'.
+        hours: Словарь с ключами 'mean_hour' и 'p90_hour' - часы для поиска.
+
+    Returns:
+        Словарь с ключами 'mean_hour' и 'p90_hour'. Значения:
+        - Если час найден в индексе: словарь {дата (Timestamp): значение (float)}
+          только по колонкам-датам (исключая 'Ср.знач' и '90%').
+        - Если час не найден или значение None: None.
+
+    Raises:
+        ValueError: Если в словаре hours отсутствуют обязательные ключи.
+
+    Example:
+        >>> df_pivot = aggregate_by_hour_and_day(df)
+        >>> hours = {'mean_hour': 10, 'p90_hour': 11}
+        >>> result = get_hourly_values_for_stats(df_pivot, hours)
+        >>> print(result)
+        {'mean_hour': {Timestamp('2023-06-19 00:00:00'): 101.0, ...}, 'p90_hour': {...}}
+    """
+    required_keys = ['mean_hour', 'p90_hour']
+    missing_keys = [key for key in required_keys if key not in hours]
+    
+    if missing_keys:
+        raise ValueError(f"В словаре hours отсутствуют обязательные ключи: {missing_keys}")
+    
+    result = {}
+    
+    # Находим колонки с датами (тип Timestamp)
+    date_columns = [col for col in df_aggregate_by_hour_and_day.columns if isinstance(col, pd.Timestamp)]
+    
+    for hour_key in ['mean_hour', 'p90_hour']:
+        hour_value = hours.get(hour_key)
+        
+        # Проверяем, что час не None и существует в индексе
+        if hour_value is None or hour_value not in df_aggregate_by_hour_and_day.index:
+            result[hour_key] = None
+            continue
+        
+        # Получаем строку для данного часа
+        row = df_aggregate_by_hour_and_day.loc[hour_value]
+        
+        # Извлекаем только значения по колонкам-датам
+        day_values = {}
+        for date_col in date_columns:
+            day_values[date_col] = float(row[date_col])
+        
+        result[hour_key] = day_values
+    
+    return result
