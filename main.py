@@ -1,11 +1,12 @@
 from src.csv_reader import read_csv
 from src.remove_data import remove_weekends, remove_operation_codes
-
+from src.aggregation import aggregate_by_hour_and_day
 
 def main():
-    PATH_TO_CSV = "./data/test_data.csv"
+    # PATH_TO_CSV = "./data/test_data.csv"
+    PATH_TO_CSV = "./data/test_data_2.csv"
 
-    df = read_csv(PATH_TO_CSV)
+    df = read_csv(PATH_TO_CSV, delimiter=";")
 
     print("Исходный DataFrame:")
     print(df)
@@ -25,6 +26,10 @@ def main():
 
     print("\nDataFrame после удаления OPERATION_CODE:", codes_to_remove)
     print(df_filtered)
+    
+    df_aggregate_by_hour_and_day = aggregate_by_hour_and_day(df_filtered)
+    print("\nDataFrame агрегированный по дат и времени")
+    print(df_aggregate_by_hour_and_day)
 
 if __name__ == "__main__":
     main()
