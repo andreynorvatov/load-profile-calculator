@@ -1,6 +1,6 @@
 from src.csv_reader import read_csv
 from src.remove_data import remove_weekends, remove_operation_codes
-from src.aggregation import aggregate_by_hour_and_day, calculate_daily_statistics, get_mean_and_p90, find_hours_by_stats, get_hourly_values_for_stats
+from src.aggregation import aggregate_by_hour_and_day, calculate_daily_statistics, get_mean_and_p90, find_hours_by_stats, get_hourly_values_for_stats, aggregate_by_hour_and_operation
 
 import pandas as pd
 
@@ -83,6 +83,9 @@ def main():
         )
         print(f"Интерактивный график за {first_day.strftime('%d.%m.%Y')} сохранен в: artifacts/interactive_single_day_{first_day.strftime('%Y%m%d')}.html")
 
+    pivot = aggregate_by_hour_and_operation(df_filtered, aggregation="p90")
+    print(pivot)
+    
 if __name__ == "__main__":
     main()
 
