@@ -145,7 +145,7 @@ def convert_csv_directory(
     return results
 
 
-P = "artifacts/test_data_2.csv"
+P = "artifacts/generated_stats.csv"
 csv_to_parquet(P, "artifacts/test_data_zstd.parquet", compression="zstd")
 csv_to_parquet(P, "artifacts/test_data_snappy.parquet", compression="snappy")
 csv_to_parquet(P, "artifacts/test_data_gzip.parquet", compression="gzip")
