@@ -115,7 +115,7 @@ def get_peak_hour(df):
         },
         "90_pct": {
             "value": df['90%'].max(),
-            "ohouru": df['90%'].idxmax(),
+            "hour": df['90%'].idxmax(),
         }
     }
 
@@ -139,7 +139,7 @@ def get_aggregated_stats_from_pivot(
                   Ожидаемые колонки: даты, 'Ср.знач', '90%'.
         peak_hour_data: Результат вызова get_peak_hour(pivot_df), содержащий:
                         - 'mean': {'value': ..., 'hour': ...}
-                        - '90_pct': {'value': ..., 'ohouru': ...}
+                        - '90_pct': {'value': ..., 'hour': ...}
 
     Returns:
         DataFrame с метриками в строках и колонками из исходного pivot_df.
@@ -164,11 +164,11 @@ def get_aggregated_stats_from_pivot(
     # Проверяем структуру peak_hour_data
     if 'mean' not in peak_hour_data or '90_pct' not in peak_hour_data:
         raise KeyError("peak_hour_data должен содержать ключи 'mean' и '90_pct'")
-    if 'hour' not in peak_hour_data['mean'] or 'ohouru' not in peak_hour_data['90_pct']:
-        raise KeyError("peak_hour_data['mean'] должен иметь ключ 'hour', а ['90_pct'] - 'ohouru'")
+    if 'hour' not in peak_hour_data['mean'] or 'hour' not in peak_hour_data['90_pct']:
+        raise KeyError("peak_hour_data['mean'] должен иметь ключ 'hour', а ['90_pct'] - 'hour'")
 
     mean_peak_hour = peak_hour_data['mean']['hour']
-    p90_peak_hour = peak_hour_data['90_pct']['ohouru']
+    p90_peak_hour = peak_hour_data['90_pct']['hour']
 
     # Получаем все колонки (даты + статистики)
     all_columns = pivot_df.columns.tolist()
@@ -229,7 +229,7 @@ def get_aggregated_stats_from_pivot(
     }
     result_df.attrs['p90_hour_info'] = {
         'value': float(peak_hour_data['90_pct']['value']),
-        'hour': int(peak_hour_data['90_pct']['ohouru'])
+        'hour': int(peak_hour_data['90_pct']['hour'])
     }
 
     return result_df

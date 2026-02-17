@@ -24,17 +24,8 @@ def main():
     # Выполняем агрегацию
     try:
         with st.spinner("Выполняется агрегация данных..."):
-            aggregated_df = aggregate_by_hour_and_day(df)
-        
-        # Преобразуем названия колонок-дат в формат ДД.ММ.ГГГГ
-        # new_columns = {}
-        # for col in aggregated_df.columns:
-        #     if isinstance(col, pd.Timestamp):
-        #         new_columns[col] = col.strftime("%d.%m.%Y")
-        #     else:
-        #         new_columns[col] = col
-        # aggregated_df = aggregated_df.rename(columns=new_columns)
-        
+            aggregated_df = aggregate_by_hour_and_day(df)        
+       
         # Сохраняем агрегированный датафрейм в session_state
         st.session_state.AGGREGATED_DATAFRAME = aggregated_df
 
@@ -62,11 +53,13 @@ def main():
         with col1:
             total_operations = aggregated_df.drop(columns=["Ср.знач", "90%"]).sum().sum()
             st.metric("Общее количество операций", f"{total_operations:,.0f}")
-        
+            st.metric("Пик-час (ср.знач.)", f"{peak_hour_data.get("mean").get("hour")}")
+            
         with col2:
             avg_daily_total = aggregated_df.drop(columns=["Ср.знач", "90%"]).sum().mean()
-            st.metric("Среднее количество операций в день", f"{avg_daily_total:,.0f}")        
-        
+            st.metric("Среднее количество операций в день", f"{avg_daily_total:,.0f}")     
+            st.metric("Пик-час (90 персентиль)", f"{peak_hour_data.get("90_pct").get("hour")}")
+
     except ValueError as e:
         st.error(f"❌ Ошибка: {e}")
     except KeyError as e:
