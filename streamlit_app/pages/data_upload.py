@@ -1,6 +1,11 @@
 import streamlit as st
+import sys
+from pathlib import Path
 
-from streamlit_app.src.csv_reader import read_uploaded_file
+# Добавляем родительскую директорию в путь для импортов
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.csv_reader import read_uploaded_file
 
 
 def main():
