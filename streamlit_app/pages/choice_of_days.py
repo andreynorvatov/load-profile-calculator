@@ -25,7 +25,8 @@ def main():
     st.session_state.setdefault("AGGREGATED_DATAFRAME", None)
     # Инициализируем session state для хранения дат, которые нужно исключить из графика
     st.session_state.setdefault("NOT_SUITABLE_DAYS", [])
-    st.session_state.setdefault("prev_exclude_all_outside_range", False) 
+    st.session_state.setdefault("prev_exclude_all_outside_range", False)
+    st.session_state.setdefault("EXCLUDE_ALL_ENABLED", False)
    
     # Выполняем агрегацию
     try:
@@ -47,10 +48,18 @@ def main():
         st.sidebar.title("⚙️ Фильтрация данных")
         
         # Чекбокс для автоматического исключения всех неподходящих дней
-        exclude_all = st.sidebar.checkbox("Исключить неподходящие дни", key="exclude_all_outside_range")
+        exclude_all = st.sidebar.checkbox(
+            "Исключить неподходящие дни",
+            value=st.session_state.EXCLUDE_ALL_ENABLED,
+            key="exclude_all_outside_range_cb"
+        )
+        
+        # Синхронизируем состояние
+        if exclude_all != st.session_state.EXCLUDE_ALL_ENABLED:
+            st.session_state.EXCLUDE_ALL_ENABLED = exclude_all
         
         # Если чекбокс был активирован (изменился с False на True)
-        if exclude_all and not st.session_state.prev_exclude_all_outside_range:
+        if st.session_state.EXCLUDE_ALL_ENABLED and not st.session_state.prev_exclude_all_outside_range:
             # Преобразуем days_with_peak_hour_outside_range в строки YYYY-MM-DD
             outside_days_as_strings = []
             for day in days_with_peak_hour_outside_range:
@@ -65,12 +74,12 @@ def main():
                 # Синхронизируем с мультиселектом
                 st.session_state.exclude_days_multiselect = new_excluded
                 # Обновляем предыдущее состояние перед rerun
-                st.session_state.prev_exclude_all_outside_range = exclude_all
+                st.session_state.prev_exclude_all_outside_range = st.session_state.EXCLUDE_ALL_ENABLED
                 st.rerun()
             else:
-                st.session_state.prev_exclude_all_outside_range = exclude_all
+                st.session_state.prev_exclude_all_outside_range = st.session_state.EXCLUDE_ALL_ENABLED
         else:
-            st.session_state.prev_exclude_all_outside_range = exclude_all
+            st.session_state.prev_exclude_all_outside_range = st.session_state.EXCLUDE_ALL_ENABLED
         
         # Получаем список дат (колонок) из aggregated_df, исключая статистические колонки
         date_columns = [col for col in aggregated_df.columns if col not in ['Ср.знач', '90%', 'Процентное распределение']]
@@ -182,7 +191,7 @@ def main():
             )
             
             # Отображаем график
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
         else:
             st.info("Нет данных для построения графика")
             
