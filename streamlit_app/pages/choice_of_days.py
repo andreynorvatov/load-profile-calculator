@@ -11,7 +11,9 @@ from src.aggregation import aggregate_by_hour_and_day, get_peak_hour, get_aggreg
 
 
 def main():
-        
+    
+    # ========== Агрегация данных ==========
+    
     # Проверяем наличие отфильтрованных данных
     if st.session_state.FILTRED_DATAFRAME is None:
         st.warning("⚠️ Пожалуйста, загрузите данные на странице 'Загрузка данных'")
@@ -39,7 +41,26 @@ def main():
         
         # Создание линейчатого графика для всех дней
         st.markdown("---")
-        st.subheader("📊 Распределение операций по часам (все дни)")
+        st.subheader("📊 Распределение операций по часам (все дни)")        
+       
+        # Вычисление пик-часа и интенсивности в пи-час
+        peak_hour_data = get_peak_hour(aggregated_df)
+
+        aggregated_stats_from_pivot = get_aggregated_stats_from_pivot(aggregated_df, peak_hour_data)
+        st.dataframe(
+            aggregated_stats_from_pivot,
+            width="stretch",
+        )
+        
+        min_max_from_aggregated_stats = get_min_max_from_aggregated_stats(aggregated_stats_from_pivot)
+        st.text(min_max_from_aggregated_stats)
+        
+        mi = min_max_from_aggregated_stats.get("Интенсивность в итоговый пик-час (ср.знач.)").get("min")
+        mx = min_max_from_aggregated_stats.get("Интенсивность в итоговый пик-час (ср.знач.)").get("max")
+        days_with_peak_hour_outside_range = get_days_with_peak_hour_outside_range(aggregated_stats_from_pivot, mi, mx)
+        st.text(days_with_peak_hour_outside_range)
+        
+        # ========== Отрисовка графика ==========
         
         # Фильтруем только колонки с датами (исключаем статистические колонки)
         date_columns = [col for col in aggregated_df.columns if col not in ['Ср.знач', '90%', 'Процентное распределение']]
@@ -85,28 +106,12 @@ def main():
             )
             
             # Отображаем график
-            st.plotly_chart(fig, width="stretch")
+            st.plotly_chart(fig, use_container_width=True)
         else:
             st.info("Нет данных для построения графика")
-        
-        # Вычисление пик-часа и интенсивности в пи-час
-        peak_hour_data = get_peak_hour(aggregated_df)
-
-        aggregated_stats_from_pivot = get_aggregated_stats_from_pivot(aggregated_df, peak_hour_data)
-        st.dataframe(
-            aggregated_stats_from_pivot,
-            width="stretch",
-        )
-        
-        min_max_from_aggregated_stats = get_min_max_from_aggregated_stats(aggregated_stats_from_pivot)
-        st.text(min_max_from_aggregated_stats)
-        
-        mi = min_max_from_aggregated_stats.get("Интенсивность в итоговый пик-час (ср.знач.)").get("min")
-        mx = min_max_from_aggregated_stats.get("Интенсивность в итоговый пик-час (ср.знач.)").get("max")
-        days_with_peak_hour_outside_range = get_days_with_peak_hour_outside_range(aggregated_stats_from_pivot, mi, mx)
-        st.text(days_with_peak_hour_outside_range)
-        
-        # Показываем дополнительную статистику
+            
+            
+        # ========== Дополнительная статистика ==========
         st.markdown("---")
         st.subheader("Статистика по часам")
         
