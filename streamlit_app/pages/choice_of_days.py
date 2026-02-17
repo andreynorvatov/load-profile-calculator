@@ -6,7 +6,7 @@ from pathlib import Path
 # Добавляем родительскую директорию в путь для импортов
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.aggregation import aggregate_by_hour_and_day, get_peak_hour, get_aggregated_stats_from_pivot, get_min_max_from_aggregated_stats
+from src.aggregation import aggregate_by_hour_and_day, get_peak_hour, get_aggregated_stats_from_pivot, get_min_max_from_aggregated_stats, get_days_with_peak_hour_outside_range
 
 
 def main():
@@ -47,6 +47,11 @@ def main():
         
         min_max_from_aggregated_stats = get_min_max_from_aggregated_stats(aggregated_stats_from_pivot)
         st.text(min_max_from_aggregated_stats)
+        
+        mi = min_max_from_aggregated_stats.get("Интенсивность в итоговый пик-час (ср.знач.)").get("min")
+        mx = min_max_from_aggregated_stats.get("Интенсивность в итоговый пик-час (ср.знач.)").get("max")
+        days_with_peak_hour_outside_range = get_days_with_peak_hour_outside_range(aggregated_stats_from_pivot, mi, mx)
+        st.text(days_with_peak_hour_outside_range)
         
         # Показываем дополнительную статистику
         st.markdown("---")

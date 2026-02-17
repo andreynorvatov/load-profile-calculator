@@ -1,5 +1,5 @@
 import pandas as pd
-from typing import Union, Dict
+from typing import Union, Dict, List
 
 
 def aggregate_by_hour_and_day(
@@ -280,9 +280,81 @@ def get_min_max_from_aggregated_stats(
 
     for row in required_rows:
         row_data = aggregated_stats_df.loc[row].astype(float)
-        result[row] = {
-            'min': float(row_data.min()),
-            'max': float(row_data.max())
-        }
+        # Исключаем нули из расчета минимума и максимума
+        non_zero_data = row_data[row_data != 0]
+        if non_zero_data.empty:
+            # Если все значения равны нулю, возвращаем 0 для min и max
+            result[row] = {
+                'min': 0.0,
+                'max': 0.0
+            }
+        else:
+            result[row] = {
+                'min': float(non_zero_data.min()),
+                'max': float(non_zero_data.max())
+            }
 
     return result
+
+
+def get_days_with_peak_hour_outside_range(
+    aggregated_stats_df: pd.DataFrame,
+    min_value: float,
+    max_value: float,
+    metric_name: str = "Интенсивность в итоговый пик-час (ср.знач.)"
+) -> List[str]:
+    """
+    Возвращает список дней (колонок с датами), значение указанной метрики которых
+    не попадает в указанный диапазон. Границы диапазона не входят в допустимые значения,
+    т.е. день считается вне диапазона, если значение <= min_value или >= max_value.
+
+    Args:
+        aggregated_stats_df: DataFrame с метриками в строках (результат get_aggregated_stats_from_pivot).
+        min_value: Нижняя граница диапазона.
+        max_value: Верхняя граница диапазона.
+        metric_name: Название строки (метрики) для проверки. По умолчанию 'Пик-час дня'.
+                     Примеры: 'Интенсивность в итоговый пик-час (ср.знач.)',
+                     'Интенсивность в итоговый пик-час (90 персентиль)'.
+
+    Returns:
+        Список имен колонок-дат, где значение в указанной метрике <= min_value или >= max_value.
+        Возвращает пустой список, если все значения строго между min_value и max_value.
+
+    Raises:
+        ValueError: Если DataFrame пустой, min_value > max_value, или отсутствует строка 'Пик-час дня'.
+        TypeError: Если значения в строке 'Пик-час дня' не могут быть преобразованы в float.
+
+    Example:
+        >>> df = pd.DataFrame({
+        ...     '2023-06-19': [163],
+        ...     '2023-06-20': [220],
+        ...     'Ср.знач': [127.33],
+        ...     '90%': [239]
+        ... }, index=['Пик-час дня'])
+        >>> get_days_with_peak_hour_outside_range(df, 200, 250)
+        ['2023-06-19']
+    """
+    # Валидация
+    if aggregated_stats_df.empty:
+        raise ValueError("aggregated_stats_df пустой")
+    
+    if min_value > max_value:
+        raise ValueError(f"min_value ({min_value}) не может быть больше max_value ({max_value})")
+    
+    if metric_name not in aggregated_stats_df.index:
+        raise ValueError(f"В aggregated_stats_df отсутствует строка '{metric_name}'")
+    
+    # Определяем колонки с датами (исключаем статистические колонки)
+    stat_cols = ['Ср.знач', '90%']
+    date_columns = [col for col in aggregated_stats_df.columns if col not in stat_cols]
+    
+    # Получаем значения для указанной метрики только для колонок с датами
+    peak_hour_series = aggregated_stats_df.loc[metric_name, date_columns]
+    
+    # Преобразуем в float (на случай, если тип другой)
+    peak_hour_series = peak_hour_series.astype(float)
+    
+    # Находим колонки, где значение вне диапазона (включая границы)
+    outside_range = peak_hour_series[(peak_hour_series <= min_value) | (peak_hour_series >= max_value)]
+    
+    return outside_range.index.tolist()
