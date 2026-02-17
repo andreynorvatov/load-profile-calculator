@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.csv_reader import read_uploaded_file
-from src.remove_data import remove_weekends, remove_operation_codes
+from src.remove_data import remove_weekends, remove_operation_codes, remove_days
 
 
 def main():
@@ -16,6 +16,7 @@ def main():
     st.session_state.setdefault("FILTRED_DATAFRAME", None)  # Данные после применения фильтров (текущие)
     st.session_state.setdefault("REMOVE_WEEKENDS_ENABLED", False)
     st.session_state.setdefault("REMOVED_OPERATION_CODES", [])
+    st.session_state.setdefault("REMOVED_DAYS", [])
 
     # ========== ЗАГРУЗКА ДАННЫХ (в основной области) ==========
     col1, col2 = st.columns([2, 1])
@@ -45,6 +46,7 @@ def main():
                 # Сбрасываем фильтры
                 st.session_state.REMOVE_WEEKENDS_ENABLED = False
                 st.session_state.REMOVED_OPERATION_CODES = []
+                st.session_state.REMOVED_DAYS = []
             except Exception as e:
                 st.error(f"Ошибка при чтении файла: {e}")
                 return
@@ -61,6 +63,7 @@ def main():
             # Сбрасываем фильтры
             st.session_state.REMOVE_WEEKENDS_ENABLED = False
             st.session_state.REMOVED_OPERATION_CODES = []
+            st.session_state.REMOVED_DAYS = []
 
     # ========== SIDEBAR С ФИЛЬТРАМИ (только если данные загружены) ==========
     if st.session_state.ROW_DATAFRAME is not None:
@@ -98,6 +101,31 @@ def main():
                 key=widget_key
             )
 
+        # Мультиселект для удаления дней (дат)
+        days_multiselect = None
+        if base_df_for_options is not None and "DATE" in base_df_for_options.columns:
+            # Получаем уникальные даты из ROW_DATAFRAME
+            unique_dates_series = base_df_for_options["DATE"].dropna().dt.date.unique()
+            unique_dates = sorted([d.strftime("%Y-%m-%d") for d in unique_dates_series])
+
+            # Очищаем состояние виджета от невалидных значений
+            widget_key_days = "days_multiselect"
+            if widget_key_days in st.session_state:
+                current_widget_val = st.session_state[widget_key_days]
+                if isinstance(current_widget_val, list):
+                    valid_val = [v for v in current_widget_val if v in unique_dates]
+                    if valid_val != current_widget_val:
+                        st.session_state[widget_key_days] = valid_val
+
+            # Фильтруем REMOVED_DAYS
+            valid_default_days = [d for d in st.session_state.REMOVED_DAYS if d in unique_dates]
+            days_multiselect = st.sidebar.multiselect(
+                "Удалить дни",
+                options=unique_dates,
+                default=valid_default_days,
+                key=widget_key_days
+            )
+
         # Функция для применения всех активных фильтров
         def apply_filters(df):
             result = df.copy()
@@ -105,6 +133,8 @@ def main():
                 result = remove_weekends(result)
             if st.session_state.REMOVED_OPERATION_CODES:
                 result = remove_operation_codes(result, st.session_state.REMOVED_OPERATION_CODES)
+            if st.session_state.REMOVED_DAYS:
+                result = remove_days(result, st.session_state.REMOVED_DAYS)
             return result
 
         # Обработка изменений фильтров
@@ -116,6 +146,10 @@ def main():
 
         if operation_codes_multiselect is not None and operation_codes_multiselect != st.session_state.REMOVED_OPERATION_CODES:
             st.session_state.REMOVED_OPERATION_CODES = operation_codes_multiselect
+            filters_changed = True
+
+        if days_multiselect is not None and days_multiselect != st.session_state.REMOVED_DAYS:
+            st.session_state.REMOVED_DAYS = days_multiselect
             filters_changed = True
 
         if filters_changed and st.session_state.ROW_DATAFRAME is not None:
@@ -130,6 +164,8 @@ def main():
                     st.session_state.REMOVE_WEEKENDS_ENABLED = not remove_weekends_checkbox
                 if operation_codes_multiselect is not None and operation_codes_multiselect != st.session_state.REMOVED_OPERATION_CODES:
                     st.session_state.REMOVED_OPERATION_CODES = []
+                if days_multiselect is not None and days_multiselect != st.session_state.REMOVED_DAYS:
+                    st.session_state.REMOVED_DAYS = []
 
     # ========== ОТОБРАЖЕНИЕ ДАННЫХ ==========
     if st.session_state.FILTRED_DATAFRAME is not None:
