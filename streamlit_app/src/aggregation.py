@@ -83,6 +83,13 @@ def aggregate_by_hour_and_day(
     # Сортируем колонки с датами по возрастанию
     pivot = pivot.sort_index(axis=1)
 
+    # Преобразуем колонки с датами (Timestamp) в строки для единообразия типов
+    # Это предотвращает предупреждение PyArrow о смешанных типах имен колонок
+    pivot.columns = [
+        col.strftime('%Y-%m-%d') if isinstance(col, pd.Timestamp) else col
+        for col in pivot.columns
+    ]
+
     # Вычисляем статистики по всем дням для каждого часа
     # Среднее значение по всем дням для каждого часа
     mean_series = pivot.mean(axis=1)
