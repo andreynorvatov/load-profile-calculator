@@ -85,7 +85,7 @@ def main():
             )
             
             # Отображаем график
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
         else:
             st.info("Нет данных для построения графика")
         
