@@ -10,7 +10,7 @@ from src.remove_data import remove_weekends, remove_operation_codes
 
 
 def main():
-    # Инициализация session state для хранения данных
+    # ========== Инициализация session state для хранения данных ========== 
     st.session_state.setdefault("ROW_DATAFRAME", None)  # Оригинальные данные (до фильтрации)
     st.session_state.setdefault("ROW_DATA_FILENAME", "")
     st.session_state.setdefault("FILTRED_DATAFRAME", None)  # Данные после применения фильтров (текущие)
@@ -89,7 +89,7 @@ def main():
                     if valid_val != current_widget_val:
                         st.session_state[widget_key] = valid_val
 
-            # Фильтруем REMOVED_OPERATION_CODES, оставляя только существующие в опциях
+            # Фильтруем REMOVED_OPERATION_CODES
             valid_default_codes = [code for code in st.session_state.REMOVED_OPERATION_CODES if code in unique_operation_codes]
             operation_codes_multiselect = st.sidebar.multiselect(
                 "Удалить коды операций",
