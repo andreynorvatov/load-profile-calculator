@@ -8,12 +8,12 @@ from pathlib import Path
 from typing import Tuple, Optional
 import sys
 
-# Добавляем корневую директорию проекта в path для импорта модулей src
+# Добавляем корневую директорию проекта в path для импорта модулей src_cli
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
-from src.csv_reader import read_csv
-from src.aggregation import (
+from src_cli.csv_reader import read_csv
+from src_cli.aggregation import (
     aggregate_by_hour_and_day,
     calculate_daily_statistics,
     get_mean_and_p90,

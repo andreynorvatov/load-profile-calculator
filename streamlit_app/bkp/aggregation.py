@@ -5,7 +5,7 @@
 import streamlit as st
 import pandas as pd
 from streamlit_app.utils import load_data, validate_data, get_sample_data_path
-from src.aggregation import (
+from src_cli.aggregation import (
     aggregate_by_hour_and_day,
     calculate_daily_statistics,
     get_mean_and_p90,

@@ -1,11 +1,11 @@
-from src.csv_reader import read_csv
-from src.remove_data import remove_weekends, remove_operation_codes
-from src.aggregation import aggregate_by_hour_and_day, calculate_daily_statistics, get_mean_and_p90, find_hours_by_stats, get_hourly_values_for_stats, aggregate_by_hour_and_operation
+from src_cli.csv_reader import read_csv
+from src_cli.remove_data import remove_weekends, remove_operation_codes
+from src_cli.aggregation import aggregate_by_hour_and_day, calculate_daily_statistics, get_mean_and_p90, find_hours_by_stats, get_hourly_values_for_stats, aggregate_by_hour_and_operation
 
 import pandas as pd
 
-from src.visualization import plot_operations
-from src.visualization_interactive import plot_operations_interactive, plot_single_day_comparison_interactive
+from src_cli.visualization import plot_operations
+from src_cli.visualization_interactive import plot_operations_interactive, plot_single_day_comparison_interactive
 def main():
     # PATH_TO_CSV = "./data/test_data.csv"
     PATH_TO_CSV = "./data/test_data_2.csv"

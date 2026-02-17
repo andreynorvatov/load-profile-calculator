@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from src.csv_reader import read_csv
+from src_cli.csv_reader import read_csv
 
 
 def main():

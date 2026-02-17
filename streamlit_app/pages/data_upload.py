@@ -1,6 +1,6 @@
 import streamlit as st
-import pandas as pd
-from src.csv_reader import read_csv
+
+from streamlit_app.src.csv_reader import read_uploaded_file
 
 
 def main():
@@ -25,19 +25,9 @@ def main():
     # Обработка загрузки файла или тестовых данных
     if uploaded_file is not None:
         try:
-            st.session_state.ROW_DATAFRAME = pd.read_csv(
-                uploaded_file,
-                decimal=',',
-                # dtype_dict = {
-                #     'OPERATION_CODE': "str",
-                #     'OPERATION_COUNT': "float32",
-                #     'DATE': "str",
-                #     'HOUR': "int8"
-                #     },
-
+            st.session_state.ROW_DATAFRAME, st.session_state.ROW_DATA_FILENAME = read_uploaded_file(
+                uploaded_file
             )
-
-            st.session_state.ROW_DATA_FILENAME = uploaded_file.name
         except Exception as e:
             st.error(f"Ошибка при чтении файла: {e}")
             return
@@ -55,8 +45,8 @@ def main():
         # Извлечение минимальной и максимальной даты
         min_date = st.session_state.ROW_DATAFRAME['DATE'].min()
         max_date = st.session_state.ROW_DATAFRAME['DATE'].max()
-        # days_difference = (max_date - min_date).days
-        days_difference = "To calculate"
+        days_difference = (max_date - min_date).days
+
         st.caption(
             f"Строк: {len(st.session_state.ROW_DATAFRAME):,}, Колонок: {len(st.session_state.ROW_DATAFRAME.columns)}, Диапазон дат: {min_date}-{max_date}, Дней: {days_difference}")
 
