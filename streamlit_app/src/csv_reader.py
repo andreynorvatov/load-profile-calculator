@@ -26,16 +26,16 @@ def read_uploaded_file(uploaded_file) -> tuple[pd.DataFrame, str]:
     Returns:
         Кортеж из DataFrame и имени файла
     """
-    # Читаем CSV с указанием типов и парсингом дат
+    # Читаем CSV с указанием типов для числовых и строковых колонок
     df = pd.read_csv(
         uploaded_file,
         decimal=',',
         dtype=COLUMN_DTYPES,
-        parse_dates=['DATE'],
-        dayfirst=True,
-        format='%d.%m.%Y',
         on_bad_lines='warn'
     )
+
+    # Парсим даты с известным форматом для максимальной производительности
+    df['DATE'] = pd.to_datetime(df['DATE'], format='%d.%m.%Y', dayfirst=True, errors='coerce')
 
     # Возвращаем копию для безопасности
     return df, uploaded_file.name

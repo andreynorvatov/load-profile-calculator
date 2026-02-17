@@ -172,10 +172,11 @@ def main():
         # Извлечение минимальной и максимальной даты из текущих (отфильтрованных) данных
         min_date = st.session_state.FILTRED_DATAFRAME['DATE'].min()
         max_date = st.session_state.FILTRED_DATAFRAME['DATE'].max()
-        days_difference = (max_date - min_date).days
+        days_difference = (max_date - min_date).days + 1
 
+        unique_ops = st.session_state.FILTRED_DATAFRAME['OPERATION_CODE'].nunique()
         st.caption(
-            f"Строк: {len(st.session_state.FILTRED_DATAFRAME):,}, Колонок: {len(st.session_state.FILTRED_DATAFRAME.columns)}, Диапазон дат: {min_date}-{max_date}, Дней: {days_difference}")
+            f"Строк: {len(st.session_state.FILTRED_DATAFRAME):,}, Уникальных кодов операций: {unique_ops}, Диапазон дат: {min_date}-{max_date}, Дней: {days_difference}")
 
         # Отображение основных данных (текущих, после фильтрации)
         st.dataframe(st.session_state.FILTRED_DATAFRAME, width="stretch", hide_index=True)
