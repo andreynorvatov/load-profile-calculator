@@ -16,7 +16,7 @@ def main():
     
     # Проверяем наличие отфильтрованных данных
     if st.session_state.FILTRED_DATAFRAME is None:
-        st.warning("⚠️ Пожалуйста, загрузите данные на странице 'Загрузка данных'")
+        st.warning("Загрузите данные на странице 'Загрузка данных'", icon=":material/brightness_alert:")
         return
     
     df = st.session_state.FILTRED_DATAFRAME
@@ -45,7 +45,7 @@ def main():
         days_with_peak_hour_outside_range = get_days_with_peak_hour_outside_range(aggregated_stats_from_pivot, mi, mx)
 
         # ========== SIDEBAR: Фильтрация дат для графика ==========
-        st.sidebar.title("⚙️ Фильтрация данных")
+        st.sidebar.subheader(":material/instant_mix: Фильтрация данных")
         
         # Чекбокс для автоматического исключения всех неподходящих дней
         exclude_all = st.sidebar.checkbox(
@@ -116,7 +116,7 @@ def main():
             st.rerun()
         
         # ========== ОТОБРАЖЕНИЕ АГРЕГИРОВАННОГО ДАТАФРЕЙМА ==========
-        st.markdown("### Агрегированные данные (по часам и дням)")
+        st.markdown("##### Агрегированные данные (по часам и дням)")
         st.dataframe(
             aggregated_df,
             width="stretch",
@@ -125,7 +125,7 @@ def main():
         
         # Создание линейчатого графика для всех дней
         st.markdown("---")
-        st.subheader("📊 Распределение операций по часам (все дни)")        
+        st.markdown("##### Распределение операций по часам (все дни)")        
        
         st.dataframe(
             aggregated_stats_from_pivot,

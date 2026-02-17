@@ -5,25 +5,25 @@ import streamlit as st
 data_upload_page = st.Page(
     "pages/data_upload.py",
     title="Загрузка данных",
-    icon=":material/swap_horiz:",
+    icon=":material/upload_file:",
 )
 
 choice_of_days_page = st.Page(
     "pages/choice_of_days.py",
     title="Выбор дней",
-    icon=":material/swap_horiz:",
+    icon=":material/select_check_box:",
 )
 
 peak_hour_definition_page = st.Page(
     "pages/peak_hour_definition.py",
     title="Определение пик-часа",
-    icon=":material/sprint:",
+    icon=":material/stacked_line_chart:",
 )
 
 info_page = st.Page(
     "pages/info.py",
     title="Инфо",
-    icon=":material/sprint:",
+    icon=":material/info:",
 )
 
 

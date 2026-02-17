@@ -68,7 +68,7 @@ def main():
 
     # ========== SIDEBAR С ФИЛЬТРАМИ (только если данные загружены) ==========
     if st.session_state.ROW_DATAFRAME is not None:
-        st.sidebar.title("⚙️ Фильтрация данных")
+        st.sidebar.subheader(":material/instant_mix: Фильтрация данных")
 
         # Чекбокс для удаления выходных дней
         remove_weekends_checkbox = st.sidebar.checkbox(
@@ -192,7 +192,7 @@ def main():
         )
 
     else:
-        st.info("👆 Пожалуйста, загрузите данные или используйте тестовые.")
+        st.info("Загрузите данные или используйте тестовые.")
 
 
 if __name__ == "__main__":
