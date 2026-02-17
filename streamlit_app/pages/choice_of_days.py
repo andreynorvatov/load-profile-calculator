@@ -37,11 +37,10 @@ def main():
         )
 
         peak_hour_data = get_peak_hour(aggregated_df)
-        st.json(peak_hour_data)
 
-        res = get_aggregated_stats_from_pivot(aggregated_df, peak_hour_data)
+        aggregated_stats_from_pivot = get_aggregated_stats_from_pivot(aggregated_df, peak_hour_data)
         st.dataframe(
-            res,
+            aggregated_stats_from_pivot,
             width="stretch",
         )
                 

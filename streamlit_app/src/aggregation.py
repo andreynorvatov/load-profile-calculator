@@ -204,7 +204,7 @@ def get_aggregated_stats_from_pivot(
         else:
             deviation = ((max_val - mean_hour_val) / max_val) * 100
             deviation_mean_vals.append(round(float(deviation), 2))
-    data['Откланение пик-часа дня от общего пик-часа (ср.знач)'] = deviation_mean_vals
+    data['Отклонение пик-часа дня от общего пик-часа (ср.знач)'] = deviation_mean_vals
 
     # 5. Отклонение в процентах между максимумом и 90_pct hour
     deviation_p90_vals = []
@@ -216,7 +216,7 @@ def get_aggregated_stats_from_pivot(
         else:
             deviation = ((max_val - p90_hour_val) / max_val) * 100
             deviation_p90_vals.append(round(float(deviation), 2))
-    data['Откланение пик-часа дня от общего пик-часа (90 персентиль)'] = deviation_p90_vals
+    data['Отклонение пик-часа дня от общего пик-часа (90 персентиль)'] = deviation_p90_vals
 
     # Создаем DataFrame
     result_df = pd.DataFrame(data, index=all_columns).T
