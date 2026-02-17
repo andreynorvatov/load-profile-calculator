@@ -6,7 +6,7 @@ from pathlib import Path
 # Добавляем родительскую директорию в путь для импортов
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.aggregation import aggregate_by_hour_and_day, get_peak_hour, get_aggregated_stats_from_pivot
+from src.aggregation import aggregate_by_hour_and_day, get_peak_hour, get_aggregated_stats_from_pivot, get_min_max_from_aggregated_stats
 
 
 def main():
@@ -35,7 +35,8 @@ def main():
             width="stretch",
             # height=900  # Фиксируем высоту для отображения всех 24 строк
         )
-
+        
+        # Вычисление пик-часа и интенсивности в пи-час
         peak_hour_data = get_peak_hour(aggregated_df)
 
         aggregated_stats_from_pivot = get_aggregated_stats_from_pivot(aggregated_df, peak_hour_data)
@@ -43,7 +44,10 @@ def main():
             aggregated_stats_from_pivot,
             width="stretch",
         )
-                
+        
+        min_max_from_aggregated_stats = get_min_max_from_aggregated_stats(aggregated_stats_from_pivot)
+        st.text(min_max_from_aggregated_stats)
+        
         # Показываем дополнительную статистику
         st.markdown("---")
         st.subheader("Статистика по часам")

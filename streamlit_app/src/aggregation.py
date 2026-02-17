@@ -233,3 +233,56 @@ def get_aggregated_stats_from_pivot(
     }
 
     return result_df
+
+
+def get_min_max_from_aggregated_stats(
+    aggregated_stats_df: pd.DataFrame
+) -> Dict[str, Dict[str, float]]:
+    """
+    Вычисляет минимумы и максимумы для строк:
+    'Интенсивность в итоговый пик-час (ср.знач.)' и
+    'Интенсивность в итоговый пик-час (90 персентиль)'
+    по всем колонкам входного DataFrame.
+
+    Args:
+        aggregated_stats_df: DataFrame с метриками в строках (результат get_aggregated_stats_from_pivot).
+                           Ожидаемые строки: 'Интенсивность в итоговый пик-час (ср.знач.)',
+                           'Интенсивность в итоговый пик-час (90 персентиль)'.
+
+    Returns:
+        Словарь с структурой:
+        {
+            'Интенсивность в итоговый пик-час (ср.знач.)': {
+                'min': float,
+                'max': float
+            },
+            'Интенсивность в итоговый пик-час (90 персентиль)': {
+                'min': float,
+                'max': float
+            }
+        }
+
+    Raises:
+        ValueError: Если DataFrame пустой или не содержит необходимых строк.
+    """
+    if aggregated_stats_df.empty:
+        raise ValueError("aggregated_stats_df пустой")
+
+    required_rows = [
+        'Интенсивность в итоговый пик-час (ср.знач.)',
+        'Интенсивность в итоговый пик-час (90 персентиль)'
+    ]
+    missing_rows = [row for row in required_rows if row not in aggregated_stats_df.index]
+    if missing_rows:
+        raise ValueError(f"В aggregated_stats_df не найдены строки: {missing_rows}")
+
+    result = {}
+
+    for row in required_rows:
+        row_data = aggregated_stats_df.loc[row].astype(float)
+        result[row] = {
+            'min': float(row_data.min()),
+            'max': float(row_data.max())
+        }
+
+    return result
