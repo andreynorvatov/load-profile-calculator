@@ -365,3 +365,99 @@ def get_days_with_peak_hour_outside_range(
     outside_range = peak_hour_series[(peak_hour_series <= min_value) | (peak_hour_series >= max_value)]
     
     return outside_range.index.tolist()
+
+
+# -- Определение пик-часа
+
+def aggregate_by_hour_and_operation(
+    df: pd.DataFrame,
+    hour_column: str = "HOUR",
+    operation_column: str = "OPERATION_CODE",
+    value_column: str = "OPERATION_COUNT",
+    aggregation: str = "mean"
+) -> pd.DataFrame:
+    """
+    Создает сводную таблицу по часам (HOUR) и кодам операций (OPERATION_CODE)
+    с агрегированным значением OPERATION_COUNT по всем дням.
+
+    Args:
+        df: DataFrame с данными операций
+        hour_column: Название колонки с часами (по умолчанию 'HOUR')
+        operation_column: Название колонки с кодами операций (по умолчанию 'OPERATION_CODE')
+        value_column: Название колонки для агрегирования (по умолчанию 'OPERATION_COUNT')
+        aggregation: Метод агрегации. Допустимые значения:
+                     - 'mean': среднее значение (по умолчанию)
+                     - 'p90': 90-й перцентиль
+
+    Returns:
+        Pivot DataFrame где строки - часы (0-23), колонки - OPERATION_CODE,
+        значения - агрегированное значение OPERATION_COUNT по всем дням.
+        Отсутствующие комбинации заполнены нулями.
+
+    Raises:
+        KeyError: Если требуемые колонки не найдены в DataFrame
+        ValueError: Если DataFrame пустой или передан неверный метод агрегации
+        TypeError: Если колонка с часами или значениями не имеет числовой тип
+
+    Example:
+        >>> df = pd.DataFrame({
+        ...     'OPERATION_COUNT': [1, 2, 3, 4],
+        ...     'HOUR': [1, 1, 2, 2],
+        ...     'OPERATION_CODE': ['A', 'B', 'A', 'B']
+        ... })
+        >>> result = aggregate_by_hour_and_operation(df)
+        >>> print(result)
+        OPERATION_CODE    A    B
+        HOUR
+        1                 1    2
+        2                 3    4
+    """
+    # Валидация параметра aggregation
+    valid_aggregations = ["mean", "p90"]
+    if aggregation not in valid_aggregations:
+        raise ValueError(f"Недопустимый метод агрегации: '{aggregation}'. "
+                         f"Допустимые значения: {valid_aggregations}")
+    # Проверка на пустой DataFrame
+    if df.empty:
+        raise ValueError("DataFrame пустой")
+
+    # Проверка наличия необходимых колонок
+    required_columns = [hour_column, operation_column, value_column]
+    missing_columns = [col for col in required_columns if col not in df.columns]
+
+    if missing_columns:
+        raise KeyError(f"Колонки не найдены в DataFrame: {missing_columns}")
+
+    # Проверка типа данных для колонки с часами
+    if not pd.api.types.is_numeric_dtype(df[hour_column]):
+        raise TypeError(f"Колонка '{hour_column}' должна иметь числовой тип")
+
+    # Проверка типа данных для колонки со значениями
+    if not pd.api.types.is_numeric_dtype(df[value_column]):
+        raise TypeError(f"Колонка '{value_column}' должна иметь числовой тип")
+
+    # Определяем функцию агрегации в зависимости от параметра aggregation
+    if aggregation == "mean":
+        agg_func = 'mean'
+    elif aggregation == "p90":
+        # Для 90-го перцентиля используем лямбда-функцию
+        agg_func = lambda x: x.quantile(0.9)
+    
+    # Создаем pivot таблицу: строки - часы, колонки - коды операций
+    pivot = pd.pivot_table(
+        df,
+        values=value_column,
+        index=hour_column,
+        columns=operation_column,
+        aggfunc=agg_func,
+        fill_value=0
+    )
+
+    # Убедимся, что все часы от 0 до 23 присутствуют в индексе
+    all_hours = pd.Index(range(24), name=hour_column)
+    pivot = pivot.reindex(all_hours, fill_value=0)
+
+    # Сортируем колонки по алфавиту (коды операций)
+    pivot = pivot.sort_index(axis=1)
+
+    return pivot

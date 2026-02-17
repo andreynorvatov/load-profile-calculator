@@ -36,7 +36,7 @@ def main():
         # Сохраняем агрегированный датафрейм в session_state
         st.session_state.AGGREGATED_DATAFRAME = aggregated_df
 
-        # Вычисляем статистики для определения неподходящих дней
+        # Вычисляем статистику для определения неподходящих дней
         peak_hour_data = get_peak_hour(aggregated_df)
         aggregated_stats_from_pivot = get_aggregated_stats_from_pivot(aggregated_df, peak_hour_data)
         min_max_from_aggregated_stats = get_min_max_from_aggregated_stats(aggregated_stats_from_pivot)
@@ -71,7 +71,7 @@ def main():
             new_excluded = sorted(set(st.session_state.NOT_SUITABLE_DAYS + outside_days_as_strings))
             if new_excluded != st.session_state.NOT_SUITABLE_DAYS:
                 st.session_state.NOT_SUITABLE_DAYS = new_excluded
-                # Синхронизируем с мультиселектом
+                # Синхронизируем с мультиселектом (обновляем его состояние в session_state)
                 st.session_state.exclude_days_multiselect = new_excluded
                 # Обновляем предыдущее состояние перед rerun
                 st.session_state.prev_exclude_all_outside_range = st.session_state.EXCLUDE_ALL_ENABLED
@@ -107,7 +107,7 @@ def main():
             options=available_dates,
             default=st.session_state.NOT_SUITABLE_DAYS,
             key="exclude_days_multiselect",
-            help="Выберите даты, которые не должны отображаться на графике"
+            help="Исключенные дни бут удалены с графика и из дальнейшего расчета"
         )
         
         # Если выбор изменился, обновляем session_state и перерисовываем
