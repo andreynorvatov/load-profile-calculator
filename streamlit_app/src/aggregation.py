@@ -88,15 +88,55 @@ def aggregate_by_hour_and_day(
     mean_series = pivot.mean(axis=1)
     # 90-й перцентиль по всем дням для каждого часа
     p90_series = pivot.quantile(0.9, axis=1)
-    # Общее количество операций по часам (сумма по всем дням)
-    total_by_hour = pivot.sum(axis=1)
-    # Процентное распределение: (операции в час / общее количество) * 100
-    # percent_series = (total_by_hour / total_by_hour.sum()) * 100
 
     # Добавляем статистики как новые колонки
     pivot['Ср.знач'] = mean_series
     pivot['90%'] = p90_series
-    # pivot['Процентное распределение'] = percent_series
+
 
     return pivot
 
+def get_mean_and_p90(daily_stats: pd.Series) -> Dict[str, float]:
+    """
+    Извлекает среднее значение (Ср.знач) и 90-й перцентиль (90%) из Series,
+    возвращаемой calculate_daily_statistics.
+
+    Args:
+        daily_stats: Series с результатами calculate_daily_statistics, где индекс
+                     содержит даты и статистические колонки 'Ср.знач' и '90%'.
+
+    Returns:
+        Словарь с ключами 'mean' (среднее значение) и 'p90' (90-й перцентиль).
+
+    Raises:
+        ValueError: Если в Series не найдены обязательные колонки 'Ср.знач' и/или '90%'.
+    """
+    mean_value = daily_stats.get('Ср.знач')
+    p90_value = daily_stats.get('90%')
+    
+    if mean_value is None or p90_value is None:
+        raise ValueError("В Series не найдены обязательные колонки 'Ср.знач' и/или '90%'")
+    
+    return {'mean': mean_value, 'p90': p90_value}
+
+def get_peak_hour(df):
+    """
+    Функция для получения максимальных значений и их индексов из DataFrame
+    
+    Параметры:
+    df - входной DataFrame с колонками 'Ср.знач' и '90%'
+    
+    Возвращает:
+    Словарь с максимальными значениями и их индексами
+    """
+    
+    return {
+        "mean": {
+            "value": df['Ср.знач'].max(),
+            "hour": df['Ср.знач'].idxmax()
+        },
+        "90_pct": {
+            "value": df['90%'].max(),
+            "ohouru": df['90%'].idxmax(),
+        }
+    }
