@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import sys
+import plotly.express as px
 from pathlib import Path
 
 # Добавляем родительскую директорию в путь для импортов
@@ -35,6 +36,58 @@ def main():
             width="stretch",
             # height=900  # Фиксируем высоту для отображения всех 24 строк
         )
+        
+        # Создание линейчатого графика для всех дней
+        st.markdown("---")
+        st.subheader("📊 Распределение операций по часам (все дни)")
+        
+        # Фильтруем только колонки с датами (исключаем статистические колонки)
+        date_columns = [col for col in aggregated_df.columns if col not in ['Ср.знач', '90%', 'Процентное распределение']]
+        
+        if len(date_columns) > 0:
+            # Подготавливаем данные для графика: преобразуем из wide в long format
+            chart_data = aggregated_df[date_columns].reset_index()
+            chart_data_melted = pd.melt(
+                chart_data,
+                id_vars=['HOUR'],
+                value_vars=date_columns,
+                var_name='Дата',
+                value_name='Количество операций'
+            )
+            
+            # Преобразуем HOUR в целые числа для корректного отображения
+            chart_data_melted['HOUR'] = chart_data_melted['HOUR'].astype(int)
+            
+            # Создаем линейный график для всех дней
+            fig = px.line(
+                chart_data_melted,
+                x='HOUR',
+                y='Количество операций',
+                color='Дата',
+                title='Операции по часам для каждого дня',
+                labels={'HOUR': 'Час', 'Количество операций': 'Количество операций'},
+                height=600,
+                markers=True  # Показываем маркеры в точках данных
+            )
+            
+            # Настраиваем отображение
+            fig.update_layout(
+                xaxis=dict(
+                    tickmode='linear',
+                    tick0=0,
+                    dtick=1,
+                    title='Час',
+                    range=[-0.5, 23.5]  # Явно задаем диапазон от 0 до 23
+                ),
+                yaxis_title='Количество операций',
+                legend_title='Дата',
+                hovermode='x unified'
+            )
+            
+            # Отображаем график
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("Нет данных для построения графика")
         
         # Вычисление пик-часа и интенсивности в пи-час
         peak_hour_data = get_peak_hour(aggregated_df)
