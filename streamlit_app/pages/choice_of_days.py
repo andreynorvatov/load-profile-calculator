@@ -6,7 +6,7 @@ from pathlib import Path
 # Добавляем родительскую директорию в путь для импортов
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.aggregation import aggregate_by_hour_and_day, get_peak_hour
+from src.aggregation import aggregate_by_hour_and_day, get_peak_hour, get_aggregated_stats_from_pivot
 
 
 def main():
@@ -48,7 +48,12 @@ def main():
         peak_hour_data = get_peak_hour(aggregated_df)
         st.json(peak_hour_data)
 
-        
+        res = get_aggregated_stats_from_pivot(aggregated_df, peak_hour_data)
+        st.dataframe(
+            res,
+            width="stretch",
+        )
+                
         # Показываем дополнительную статистику
         st.markdown("---")
         st.subheader("Статистика по часам")

@@ -96,40 +96,18 @@ def aggregate_by_hour_and_day(
 
     return pivot
 
-def get_mean_and_p90(daily_stats: pd.Series) -> Dict[str, float]:
-    """
-    Извлекает среднее значение (Ср.знач) и 90-й перцентиль (90%) из Series,
-    возвращаемой calculate_daily_statistics.
-
-    Args:
-        daily_stats: Series с результатами calculate_daily_statistics, где индекс
-                     содержит даты и статистические колонки 'Ср.знач' и '90%'.
-
-    Returns:
-        Словарь с ключами 'mean' (среднее значение) и 'p90' (90-й перцентиль).
-
-    Raises:
-        ValueError: Если в Series не найдены обязательные колонки 'Ср.знач' и/или '90%'.
-    """
-    mean_value = daily_stats.get('Ср.знач')
-    p90_value = daily_stats.get('90%')
-    
-    if mean_value is None or p90_value is None:
-        raise ValueError("В Series не найдены обязательные колонки 'Ср.знач' и/или '90%'")
-    
-    return {'mean': mean_value, 'p90': p90_value}
 
 def get_peak_hour(df):
     """
     Функция для получения максимальных значений и их индексов из DataFrame
-    
+
     Параметры:
     df - входной DataFrame с колонками 'Ср.знач' и '90%'
-    
+
     Возвращает:
     Словарь с максимальными значениями и их индексами
     """
-    
+
     return {
         "mean": {
             "value": df['Ср.знач'].max(),
@@ -140,3 +118,118 @@ def get_peak_hour(df):
             "ohouru": df['90%'].idxmax(),
         }
     }
+
+
+def get_aggregated_stats_from_pivot(
+    pivot_df: pd.DataFrame,
+    peak_hour_data: Dict[str, Dict]
+) -> pd.DataFrame:
+    """
+    Извлекает агрегированную статистику из pivot-таблицы и возвращает DataFrame.
+
+    Статистика включает:
+    1. Максимальные значения каждой из колонок
+    2. Значения для mean hour каждой из колонок
+    3. Значения для 90_pct hour каждой из колонок
+    4. Отклонение в процентах между п.1 и п.2
+    5. Отклонение в процентах между п.1 и п.3
+
+    Args:
+        pivot_df: DataFrame с часами в строках, датами и статистиками в колонках.
+                  Ожидаемые колонки: даты, 'Ср.знач', '90%'.
+        peak_hour_data: Результат вызова get_peak_hour(pivot_df), содержащий:
+                        - 'mean': {'value': ..., 'hour': ...}
+                        - '90_pct': {'value': ..., 'ohouru': ...}
+
+    Returns:
+        DataFrame с метриками в строках и колонками из исходного pivot_df.
+        Индексы строк: 'Пик-час дня', 'mean_hour', 'p90_hour', 'deviation_mean_%', 'deviation_p90_%'
+        Информация о пиковых часах добавляется в атрибуты:
+        - attrs['mean_hour_info'] = {'value': ..., 'hour': ...}
+        - attrs['p90_hour_info'] = {'value': ..., 'hour': ...}
+
+    Raises:
+        ValueError: Если DataFrame пустой или не содержит необходимых колонок.
+        KeyError: Если в peak_hour_data отсутствуют ожидаемые ключи.
+    """
+    if pivot_df.empty:
+        raise ValueError("Pivot DataFrame пустой")
+
+    # Проверяем наличие колонок 'Ср.знач' и '90%'
+    required_stat_cols = ['Ср.знач', '90%']
+    missing_cols = [col for col in required_stat_cols if col not in pivot_df.columns]
+    if missing_cols:
+        raise ValueError(f"В pivot DataFrame не найдены колонки: {missing_cols}")
+
+    # Проверяем структуру peak_hour_data
+    if 'mean' not in peak_hour_data or '90_pct' not in peak_hour_data:
+        raise KeyError("peak_hour_data должен содержать ключи 'mean' и '90_pct'")
+    if 'hour' not in peak_hour_data['mean'] or 'ohouru' not in peak_hour_data['90_pct']:
+        raise KeyError("peak_hour_data['mean'] должен иметь ключ 'hour', а ['90_pct'] - 'ohouru'")
+
+    mean_peak_hour = peak_hour_data['mean']['hour']
+    p90_peak_hour = peak_hour_data['90_pct']['ohouru']
+
+    # Получаем все колонки (даты + статистики)
+    all_columns = pivot_df.columns.tolist()
+
+    # Собираем данные для каждого ряда
+    data = {}
+
+    # 1. Максимальные значения каждой колонки
+    max_vals = []
+    for col in all_columns:
+        max_vals.append(float(pivot_df[col].max()))
+    data['Пик-час дня'] = max_vals
+
+    # 2. Значения для mean hour каждой колонки
+    mean_hour_vals = []
+    for col in all_columns:
+        mean_hour_vals.append(float(pivot_df.loc[mean_peak_hour, col]))
+    data['Интенсивность в итоговый пик-час (ср.знач.)'] = mean_hour_vals
+
+    # 3. Значения для 90_pct hour каждой колонки
+    p90_hour_vals = []
+    for col in all_columns:
+        p90_hour_vals.append(float(pivot_df.loc[p90_peak_hour, col]))
+    data['Интенсивность в итоговый пик-час (90 персентиль)'] = p90_hour_vals
+
+    # 4. Отклонение в процентах между максимумом и mean hour
+    deviation_mean_vals = []
+    for i, col in enumerate(all_columns):
+        max_val = max_vals[i]
+        mean_hour_val = mean_hour_vals[i]
+        if max_val == 0:
+            deviation_mean_vals.append(0.0)
+        else:
+            deviation = ((max_val - mean_hour_val) / max_val) * 100
+            deviation_mean_vals.append(round(float(deviation), 2))
+    data['Откланение пик-часа дня от общего пик-часа (ср.знач)'] = deviation_mean_vals
+
+    # 5. Отклонение в процентах между максимумом и 90_pct hour
+    deviation_p90_vals = []
+    for i, col in enumerate(all_columns):
+        max_val = max_vals[i]
+        p90_hour_val = p90_hour_vals[i]
+        if max_val == 0:
+            deviation_p90_vals.append(0.0)
+        else:
+            deviation = ((max_val - p90_hour_val) / max_val) * 100
+            deviation_p90_vals.append(round(float(deviation), 2))
+    data['Откланение пик-часа дня от общего пик-часа (90 персентиль)'] = deviation_p90_vals
+
+    # Создаем DataFrame
+    result_df = pd.DataFrame(data, index=all_columns).T
+    result_df.index.name = 'Метрика'
+
+    # Добавляем информацию о пиковых часах как атрибуты
+    result_df.attrs['mean_hour_info'] = {
+        'value': float(peak_hour_data['mean']['value']),
+        'hour': int(peak_hour_data['mean']['hour'])
+    }
+    result_df.attrs['p90_hour_info'] = {
+        'value': float(peak_hour_data['90_pct']['value']),
+        'hour': int(peak_hour_data['90_pct']['ohouru'])
+    }
+
+    return result_df
