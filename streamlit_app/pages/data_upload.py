@@ -1,4 +1,5 @@
 import streamlit as st
+import pandas as pd
 import sys
 from pathlib import Path
 
@@ -172,14 +173,23 @@ def main():
         # Извлечение минимальной и максимальной даты из текущих (отфильтрованных) данных
         min_date = st.session_state.FILTRED_DATAFRAME['DATE'].min()
         max_date = st.session_state.FILTRED_DATAFRAME['DATE'].max()
-        days_difference = (max_date - min_date).days + 1
+        days_difference = (max_date - min_date).days + 1 if pd.notna(min_date) and pd.notna(max_date) else 0
 
         unique_ops = st.session_state.FILTRED_DATAFRAME['OPERATION_CODE'].nunique()
+        min_date_str = min_date.strftime("%d.%m.%Y") if pd.notna(min_date) else "N/A"
+        max_date_str = max_date.strftime("%d.%m.%Y") if pd.notna(max_date) else "N/A"
         st.caption(
-            f"Строк: {len(st.session_state.FILTRED_DATAFRAME):,}, Уникальных кодов операций: {unique_ops}, Диапазон дат: {min_date}-{max_date}, Дней: {days_difference}")
+            f"Строк: {len(st.session_state.FILTRED_DATAFRAME):,}, Уникальных кодов операций: {unique_ops}, Диапазон дат: {min_date_str}-{max_date_str}, Дней: {days_difference}")
 
         # Отображение основных данных (текущих, после фильтрации)
-        st.dataframe(st.session_state.FILTRED_DATAFRAME, width="stretch", hide_index=True)
+        st.dataframe(
+            st.session_state.FILTRED_DATAFRAME,
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "DATE": st.column_config.DateColumn(format="DD.MM.YYYY")
+            }
+        )
 
     else:
         st.info("👆 Пожалуйста, загрузите данные или используйте тестовые.")

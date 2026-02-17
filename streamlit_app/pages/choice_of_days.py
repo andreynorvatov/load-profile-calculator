@@ -1,97 +1,91 @@
 import streamlit as st
 import pandas as pd
-import numpy as np
+import sys
+from pathlib import Path
+
+# Добавляем родительскую директорию в путь для импортов
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.aggregation import aggregate_by_hour_and_day
 
 
-def advanced_filtering():
-    st.title("Продвинутая фильтрация DataFrame")
-
-    # Создаем тестовые данные
-    dates = pd.date_range('2024-01-01', periods=100, freq='D')
-    df = pd.DataFrame({
-        'Дата': dates,
-        'Продажи': np.random.randint(100, 1000, 100),
-        'Регион': np.random.choice(['Север', 'Юг', 'Запад', 'Восток'], 100),
-        'Менеджер': np.random.choice(['Иванов', 'Петров', 'Сидоров', 'Кузнецов'], 100),
-        'Статус': np.random.choice(['Завершен', 'В процессе', 'Отменен'], 100)
-    })
-
-    # Создаем боковую панель с фильтрами
-    with st.sidebar:
-        st.header("Фильтры исключения")
-
-        # Фильтр по регионам
-        exclude_regions = st.multiselect(
-            "Исключить регионы:",
-            options=df['Регион'].unique()
+def main():
+        
+    # Проверяем наличие отфильтрованных данных
+    if "FILTRED_DATAFRAME" not in st.session_state or st.session_state.FILTRED_DATAFRAME is None:
+        st.warning("⚠️ Пожалуйста, загрузите данные на странице 'Загрузка данных'")
+        return
+    
+    df = st.session_state.FILTRED_DATAFRAME
+    
+    # Инициализируем session state для хранения агрегированного датафрейма
+    st.session_state.setdefault("AGGREGATED_DATAFRAME", None)    
+   
+    # Выполняем агрегацию
+    try:
+        with st.spinner("Выполняется агрегация данных..."):
+            aggregated_df = aggregate_by_hour_and_day(df)
+        
+        # Преобразуем названия колонок-дат в формат ДД.ММ.ГГГГ
+        new_columns = {}
+        for col in aggregated_df.columns:
+            if isinstance(col, pd.Timestamp):
+                new_columns[col] = col.strftime("%d.%m.%Y")
+            else:
+                new_columns[col] = col
+        aggregated_df = aggregated_df.rename(columns=new_columns)
+        
+        # Сохраняем агрегированный датафрейм в session_state
+        st.session_state.AGGREGATED_DATAFRAME = aggregated_df
+        
+        st.subheader("Агрегированные данные")
+        st.markdown("""
+        Таблица показывает распределение операций по часам (0-23) и дням.
+        - **Строки**: часы суток
+        - **Колонки**: даты
+        - **Дополнительные колонки**:
+            - `Ср.знач` - среднее значение по всем дням для каждого часа
+            - `90%` - 90-й перцентиль по всем дням для каждого часа
+        """)
+        
+        # Отображаем агрегированный датафрейм (24 строки - часы 0-23)
+        st.dataframe(
+            aggregated_df,
+            use_container_width=True,
+            height=900  # Фиксируем высоту для отображения всех 24 строк
         )
-
-        # Фильтр по менеджерам
-        exclude_managers = st.multiselect(
-            "Исключить менеджеров:",
-            options=df['Менеджер'].unique()
+        
+        # Показываем дополнительную статистику
+        st.markdown("---")
+        st.subheader("Статистика по часам")
+        
+        col1, col2 = st.columns(2)
+        with col1:
+            total_operations = aggregated_df.drop(columns=["Ср.знач", "90%"]).sum().sum()
+            st.metric("Общее количество операций", f"{total_operations:,.0f}")
+        
+        with col2:
+            avg_daily_total = aggregated_df.drop(columns=["Ср.знач", "90%"]).sum().mean()
+            st.metric("Среднее количество операций в день", f"{avg_daily_total:,.0f}")
+        
+        # Возможность скачивания агрегированных данных
+        st.download_button(
+            label="📥 Скачать агрегированные данные (CSV)",
+            data=aggregated_df.to_csv().encode("utf-8"),
+            file_name="aggregated_data.csv",
+            mime="text/csv",
+            key="download_aggregated"
         )
-
-        # Фильтр по статусам
-        exclude_statuses = st.multiselect(
-            "Исключить статусы:",
-            options=df['Статус'].unique()
-        )
-
-        # Фильтр по диапазону продаж
-        st.subheader("Диапазон продаж")
-        min_sales, max_sales = st.slider(
-            "Исключить продажи вне диапазона:",
-            min_value=int(df['Продажи'].min()),
-            max_value=int(df['Продажи'].max()),
-            value=(int(df['Продажи'].min()), int(df['Продажи'].max()))
-        )
-
-        # Кнопка применения фильтров
-        apply_filters = st.button("Применить фильтры")
-        reset_filters = st.button("Сбросить фильтры")
-
-    # Применяем фильтры
-    filtered_df = df.copy()
-
-    if apply_filters or 'filters_applied' in st.session_state:
-        if exclude_regions:
-            filtered_df = filtered_df[~filtered_df['Регион'].isin(exclude_regions)]
-
-        if exclude_managers:
-            filtered_df = filtered_df[~filtered_df['Менеджер'].isin(exclude_managers)]
-
-        if exclude_statuses:
-            filtered_df = filtered_df[~filtered_df['Статус'].isin(exclude_statuses)]
-
-        filtered_df = filtered_df[
-            (filtered_df['Продажи'] >= min_sales) &
-            (filtered_df['Продажи'] <= max_sales)
-            ]
-
-        st.session_state.filters_applied = True
-
-    if reset_filters:
-        st.session_state.filters_applied = False
-        st.experimental_rerun()
-
-    # Отображаем исходные и отфильтрованные данные
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.subheader("Исходные данные")
-        st.dataframe(df.head(10), use_container_width=True)
-        st.caption(f"Всего записей: {len(df)}")
-
-    with col2:
-        st.subheader("После фильтрации")
-        st.dataframe(filtered_df.head(10), use_container_width=True)
-        st.caption(f"Записей после фильтрации: {len(filtered_df)}")
-
-    # Статистика по фильтрации
-    if len(filtered_df) < len(df):
-        st.success(f"Исключено {len(df) - len(filtered_df)} записей")
+        
+    except ValueError as e:
+        st.error(f"❌ Ошибка: {e}")
+    except KeyError as e:
+        st.error(f"❌ Ошибка: Отсутствуют необходимые колонки в данных. {e}")
+    except TypeError as e:
+        st.error(f"❌ Ошибка: Неверный тип данных. {e}")
+    except Exception as e:
+        st.error(f"❌ Неизвестная ошибка при агрегации: {e}")
 
 
 if __name__ == "__main__":
-    advanced_filtering()
+    main()
