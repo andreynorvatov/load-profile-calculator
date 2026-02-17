@@ -24,7 +24,8 @@ def main():
     # Инициализируем session state для хранения агрегированного датафрейма
     st.session_state.setdefault("AGGREGATED_DATAFRAME", None)
     # Инициализируем session state для хранения дат, которые нужно исключить из графика
-    st.session_state.setdefault("NOT_SUITABLE_DAYS", []) 
+    st.session_state.setdefault("NOT_SUITABLE_DAYS", [])
+    st.session_state.setdefault("prev_exclude_all_outside_range", False) 
    
     # Выполняем агрегацию
     try:
@@ -34,8 +35,42 @@ def main():
         # Сохраняем агрегированный датафрейм в session_state
         st.session_state.AGGREGATED_DATAFRAME = aggregated_df
 
+        # Вычисляем статистики для определения неподходящих дней
+        peak_hour_data = get_peak_hour(aggregated_df)
+        aggregated_stats_from_pivot = get_aggregated_stats_from_pivot(aggregated_df, peak_hour_data)
+        min_max_from_aggregated_stats = get_min_max_from_aggregated_stats(aggregated_stats_from_pivot)
+        mi = min_max_from_aggregated_stats.get("Интенсивность в итоговый пик-час (ср.знач.)").get("min")
+        mx = min_max_from_aggregated_stats.get("Интенсивность в итоговый пик-час (ср.знач.)").get("max")
+        days_with_peak_hour_outside_range = get_days_with_peak_hour_outside_range(aggregated_stats_from_pivot, mi, mx)
+
         # ========== SIDEBAR: Фильтрация дат для графика ==========
-        st.sidebar.title("⚙️ Фильтрация графика")
+        st.sidebar.title("⚙️ Фильтрация данных")
+        
+        # Чекбокс для автоматического исключения всех неподходящих дней
+        exclude_all = st.sidebar.checkbox("Исключить неподходящие дни", key="exclude_all_outside_range")
+        
+        # Если чекбокс был активирован (изменился с False на True)
+        if exclude_all and not st.session_state.prev_exclude_all_outside_range:
+            # Преобразуем days_with_peak_hour_outside_range в строки YYYY-MM-DD
+            outside_days_as_strings = []
+            for day in days_with_peak_hour_outside_range:
+                if isinstance(day, pd.Timestamp):
+                    outside_days_as_strings.append(day.strftime('%Y-%m-%d'))
+                else:
+                    outside_days_as_strings.append(str(day))
+            # Объединяем с текущим NOT_SUITABLE_DAYS, убирая дубликаты и сортируя
+            new_excluded = sorted(set(st.session_state.NOT_SUITABLE_DAYS + outside_days_as_strings))
+            if new_excluded != st.session_state.NOT_SUITABLE_DAYS:
+                st.session_state.NOT_SUITABLE_DAYS = new_excluded
+                # Синхронизируем с мультиселектом
+                st.session_state.exclude_days_multiselect = new_excluded
+                # Обновляем предыдущее состояние перед rerun
+                st.session_state.prev_exclude_all_outside_range = exclude_all
+                st.rerun()
+            else:
+                st.session_state.prev_exclude_all_outside_range = exclude_all
+        else:
+            st.session_state.prev_exclude_all_outside_range = exclude_all
         
         # Получаем список дат (колонок) из aggregated_df, исключая статистические колонки
         date_columns = [col for col in aggregated_df.columns if col not in ['Ср.знач', '90%', 'Процентное распределение']]
@@ -83,21 +118,12 @@ def main():
         st.markdown("---")
         st.subheader("📊 Распределение операций по часам (все дни)")        
        
-        # Вычисление пик-часа и интенсивности в пи-час
-        peak_hour_data = get_peak_hour(aggregated_df)
-
-        aggregated_stats_from_pivot = get_aggregated_stats_from_pivot(aggregated_df, peak_hour_data)
         st.dataframe(
             aggregated_stats_from_pivot,
             width="stretch",
         )
         
-        min_max_from_aggregated_stats = get_min_max_from_aggregated_stats(aggregated_stats_from_pivot)
         st.text(min_max_from_aggregated_stats)
-        
-        mi = min_max_from_aggregated_stats.get("Интенсивность в итоговый пик-час (ср.знач.)").get("min")
-        mx = min_max_from_aggregated_stats.get("Интенсивность в итоговый пик-час (ср.знач.)").get("max")
-        days_with_peak_hour_outside_range = get_days_with_peak_hour_outside_range(aggregated_stats_from_pivot, mi, mx)
         st.text(days_with_peak_hour_outside_range)
         
         # ========== Отрисовка графика ==========
