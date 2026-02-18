@@ -2,7 +2,6 @@
 Агрегация данных для расчёта профиля нагрузочного тестирования.
 """
 
-
 import pandas as pd
 
 from src.config import METRIC_DEVIATION_MEAN
@@ -180,9 +179,7 @@ def get_aggregated_stats_from_pivot(
 
     # Проверяем структуру peak_hour_data
     if "mean" not in peak_hour_data or "90_pct" not in peak_hour_data:
-        raise KeyError(
-            "peak_hour_data должен содержать ключи 'mean' и '90_pct'"
-        )
+        raise KeyError("peak_hour_data должен содержать ключи 'mean' и '90_pct'")
     if "hour" not in peak_hour_data["mean"] or "hour" not in peak_hour_data["90_pct"]:
         raise KeyError(
             "peak_hour_data['mean'] должен иметь ключ 'hour', а ['90_pct'] - 'hour'"
@@ -290,7 +287,9 @@ def get_min_max_from_aggregated_stats(
         raise ValueError("aggregated_stats_df пустой")
 
     required_rows = [METRIC_MEAN_HOUR, METRIC_P90_HOUR]
-    missing_rows = [row for row in required_rows if row not in aggregated_stats_df.index]
+    missing_rows = [
+        row for row in required_rows if row not in aggregated_stats_df.index
+    ]
     if missing_rows:
         raise ValueError(f"В aggregated_stats_df не найдены строки: {missing_rows}")
 
@@ -363,9 +362,7 @@ def get_days_with_peak_hour_outside_range(
 
     # Определяем колонки с датами (исключаем статистические колонки)
     stat_cols = ["Ср.знач", "90%"]
-    date_columns = [
-        col for col in aggregated_stats_df.columns if col not in stat_cols
-    ]
+    date_columns = [col for col in aggregated_stats_df.columns if col not in stat_cols]
 
     # Получаем значения для указанной метрики только для колонок с датами
     peak_hour_series = aggregated_stats_df.loc[metric_name, date_columns]

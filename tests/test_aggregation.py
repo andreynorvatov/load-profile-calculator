@@ -78,9 +78,7 @@ class TestAggregateByHourAndOperation:
 
     def test_mean_aggregation(self, sample_dataframe):
         """Тест агрегации по среднему."""
-        result = aggregate_by_hour_and_operation(
-            sample_dataframe, aggregation="mean"
-        )
+        result = aggregate_by_hour_and_operation(sample_dataframe, aggregation="mean")
 
         assert len(result) == 24
         assert "A" in result.columns
@@ -89,9 +87,7 @@ class TestAggregateByHourAndOperation:
 
     def test_p90_aggregation(self, sample_dataframe):
         """Тест агрегации по 90-му перцентилю."""
-        result = aggregate_by_hour_and_operation(
-            sample_dataframe, aggregation="p90"
-        )
+        result = aggregate_by_hour_and_operation(sample_dataframe, aggregation="p90")
 
         assert len(result) == 24
 

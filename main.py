@@ -25,6 +25,12 @@ choice_of_operations_page = st.Page(
     icon=":material/playlist_add_check:",
 )
 
+intensity_definition_page = st.Page(
+    "pages/intensity_definition.py",
+    title="Определение интенсивности",
+    icon=":material/water_drop:",
+)
+
 info_page = st.Page(
     "pages/info.py",
     title="Инфо",
@@ -37,7 +43,7 @@ st.set_page_config(
     page_title="Расчет профиля НТ",
     page_icon=":material/calculate:",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="expanded",
 )
 
 # Добавление страниц к группам
@@ -46,6 +52,7 @@ load_testing_profile_calculation_group = [
     choice_of_days_page,
     peak_hour_definition_page,
     choice_of_operations_page,
+    intensity_definition_page,
 ]
 
 support_group = [
@@ -59,11 +66,10 @@ if st.sidebar.button("Очистить данные", icon=":material/scan_delet
     st.rerun()  # Перезапуск для обновления интерфейса
 
 
-
 # Словарь с группами страниц
 page_dict = {
     "Расчет профиля НТ": load_testing_profile_calculation_group,
-    "Другие": support_group
+    "Другие": support_group,
 }
 
 page = st.navigation(page_dict)

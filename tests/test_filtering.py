@@ -81,9 +81,7 @@ class TestRemoveDays:
 
     def test_remove_single_day(self, sample_dataframe):
         """Тест удаления одного дня."""
-        result = remove_days(
-            sample_dataframe, [pd.Timestamp("2026-02-10")]
-        )
+        result = remove_days(sample_dataframe, [pd.Timestamp("2026-02-10")])
 
         # Должны остаться записи от 2026-02-11 и 2026-02-12
         assert len(result) == 3

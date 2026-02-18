@@ -38,11 +38,7 @@ def _get_peak_hour_data() -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
     if st.session_state.FILTERED_DATAFRAME is None:
         return None, None
 
-    # Проверяем, есть ли уже рассчитанные данные в сессии
-    if "PEAK_HOUR_METRICS" in st.session_state and "PIVOT_DATA" in st.session_state:
-        return st.session_state.PIVOT_DATA, st.session_state.PEAK_HOUR_METRICS
-
-    # Если нет, рассчитываем заново
+    # Всегда пересчитываем данные на основе текущих фильтров
     try:
         filtered_df = st.session_state.FILTERED_DATAFRAME
         aggregation_method = st.session_state.get("AGGREGATION_METHOD", "mean")
@@ -60,8 +56,13 @@ def _get_peak_hour_data() -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
 
         # Создаем метрики
         data = {
-            "Пиковый час дня": [f"{pivot_df[operation].idxmax():02d}:00" for operation in pivot_df.columns],
-            "Значение пикового часа дня": [f"{pivot_df[operation].max():.2f}" for operation in pivot_df.columns],
+            "Пиковый час дня": [
+                f"{pivot_df[operation].idxmax():02d}:00"
+                for operation in pivot_df.columns
+            ],
+            "Значение пикового часа дня": [
+                f"{pivot_df[operation].max():.2f}" for operation in pivot_df.columns
+            ],
             "Интенсивность в общий пик-час": [
                 f"{pivot_df[operation].loc[overall_peak_hour]:.2f}"
                 for operation in pivot_df.columns
@@ -69,10 +70,6 @@ def _get_peak_hour_data() -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
         }
         metrics_df = pd.DataFrame(data, index=list(pivot_df.columns))
         metrics_df.index.name = "Операция"
-
-        # Сохраняем в сессию
-        st.session_state.PEAK_HOUR_METRICS = metrics_df
-        st.session_state.PIVOT_DATA = pivot_df
 
         return pivot_df, metrics_df
 
@@ -100,17 +97,25 @@ def _build_operations_dataframe(pivot_df: pd.DataFrame) -> pd.DataFrame:
         operations_intensity[operation] = pivot_df[operation].loc[overall_peak_hour]
 
     # Создаем DataFrame
-    df = pd.DataFrame({
-        "Операция": list(operations_intensity.keys()),
-        "Интенсивность операций": list(operations_intensity.values()),
-    })
+    df = pd.DataFrame(
+        {
+            "Операция": list(operations_intensity.keys()),
+            "Интенсивность операций": list(operations_intensity.values()),
+        }
+    )
 
     # Сортируем по убыванию интенсивности
-    df = df.sort_values("Интенсивность операций", ascending=False).reset_index(drop=True)
+    df = df.sort_values("Интенсивность операций", ascending=False).reset_index(
+        drop=True
+    )
 
     # Рассчитываем процент от общей интенсивности
     total_intensity = df["Интенсивность операций"].sum()
-    df["%"] = (df["Интенсивность операций"] / total_intensity * 100) if total_intensity > 0 else 0.0
+    df["%"] = (
+        (df["Интенсивность операций"] / total_intensity * 100)
+        if total_intensity > 0
+        else 0.0
+    )
 
     # Рассчитываем процент нарастающим итогом
     df["Процент нарастающим итогом"] = df["%"].cumsum()
@@ -121,9 +126,11 @@ def _build_operations_dataframe(pivot_df: pd.DataFrame) -> pd.DataFrame:
     critical_ops = st.session_state.CRITICAL_OPERATIONS
 
     df["Профиль"] = df.apply(
-        lambda row: (row["Процент нарастающим итогом"] <= coverage_threshold)
-        and (row["Интенсивность операций"] >= min_intensity)
-        or (row["Операция"] in critical_ops),
+        lambda row: (
+            (row["Процент нарастающим итогом"] <= coverage_threshold)
+            and (row["Интенсивность операций"] >= min_intensity)
+            or (row["Операция"] in critical_ops)
+        ),
         axis=1,
     )
 
@@ -131,6 +138,9 @@ def _build_operations_dataframe(pivot_df: pd.DataFrame) -> pd.DataFrame:
     df["Интенсивность операций"] = df["Интенсивность операций"].round(2)
     df["%"] = df["%"].round(2)
     df["Процент нарастающим итогом"] = df["Процент нарастающим итогом"].round(2)
+
+    # Сохраняем список операций, попавших в профиль
+    st.session_state.PROFILE_OPERATIONS = df[df["Профиль"]]["Операция"].tolist()
 
     return df
 
@@ -176,8 +186,7 @@ def _render_sidebar(operations_list: list[str]) -> None:
         st.divider()
         st.markdown("##### Критические операции")
         st.caption(
-            "Операции, которые всегда попадают в профиль "
-            "независимо от настроек выше"
+            "Операции, которые всегда попадают в профиль независимо от настроек выше"
         )
 
         # Выбор критических операций
@@ -187,7 +196,9 @@ def _render_sidebar(operations_list: list[str]) -> None:
             default=st.session_state.CRITICAL_OPERATIONS,
             key="critical_operations_multiselect",
             on_change=lambda: st.session_state.update(
-                {"CRITICAL_OPERATIONS": st.session_state.critical_operations_multiselect}
+                {
+                    "CRITICAL_OPERATIONS": st.session_state.critical_operations_multiselect
+                }
             ),
             help="Эти операции будут включены в профиль независимо от интенсивности и процента покрытия",
         )
@@ -202,8 +213,7 @@ def _render_operations_table(operations_df: pd.DataFrame) -> None:
     """
     st.subheader("Выбор операций")
     st.caption(
-        "Данные за общий пиковый час. "
-        "Выберите операции для дальнейшего анализа."
+        "Данные за общий пиковый час. Выберите операции для дальнейшего анализа."
     )
 
     # Применяем стилизацию для выделения ячеек
@@ -217,20 +227,26 @@ def _render_operations_table(operations_df: pd.DataFrame) -> None:
     def highlight_cumulative_pct(col: pd.Series) -> list[str]:
         """Выделение ячеек нарастающего итога, соответствующих порогу покрытия."""
         return [
-            "background-color: #d4edda" if v <= st.session_state.PROFILE_COVERAGE_PERCENT else ""
+            "background-color: #d4edda"
+            if v <= st.session_state.PROFILE_COVERAGE_PERCENT
+            else ""
             for v in col
         ]
 
     # Применяем стилизацию
-    styled_df = operations_df.style.apply(
-        highlight_intensity, subset=["Интенсивность операций"]
-    ).apply(
-        highlight_cumulative_pct, subset=["Процент нарастающим итогом"]
-    ).format({
-        "Интенсивность операций": "{:.2f}",
-        "%": "{:.2f}%",
-        "Процент нарастающим итогом": "{:.2f}%",
-    })
+    styled_df = (
+        operations_df.style.apply(
+            highlight_intensity, subset=["Интенсивность операций"]
+        )
+        .apply(highlight_cumulative_pct, subset=["Процент нарастающим итогом"])
+        .format(
+            {
+                "Интенсивность операций": "{:.2f}",
+                "%": "{:.2f}%",
+                "Процент нарастающим итогом": "{:.2f}%",
+            }
+        )
+    )
 
     # Отображаем таблицу
     st.dataframe(
@@ -321,27 +337,43 @@ def _render_summary_chart(pivot_df: pd.DataFrame, operations_df: pd.DataFrame) -
 
     # Добавляем трассы для выбранных операций
     colors = [
-        "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd",
-        "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf"
+        "#1f77b4",
+        "#ff7f0e",
+        "#2ca02c",
+        "#d62728",
+        "#9467bd",
+        "#8c564b",
+        "#e377c2",
+        "#7f7f7f",
+        "#bcbd22",
+        "#17becf",
     ]
 
     for i, operation in enumerate(selected_ops):
         if operation in pivot_df.columns:
             color = colors[i % len(colors)]
-            fig.add_trace(go.Scatter(
-                x=pivot_df.index,
-                y=pivot_df[operation],
-                mode='lines',
-                name=operation,
-                line={"width": 2, "color": color},
-            ))
+            fig.add_trace(
+                go.Scatter(
+                    x=pivot_df.index,
+                    y=pivot_df[operation],
+                    mode="lines",
+                    name=operation,
+                    line={"width": 2, "color": color},
+                )
+            )
 
     fig.update_layout(
         xaxis_title="Час",
         yaxis_title="Интенсивность",
         xaxis={"tickmode": "linear", "tick0": 0, "dtick": 1},
         hovermode="x unified",
-        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "right", "x": 1},
+        legend={
+            "orientation": "h",
+            "yanchor": "bottom",
+            "y": 1.02,
+            "xanchor": "right",
+            "x": 1,
+        },
     )
 
     st.plotly_chart(fig, use_container_width=True)

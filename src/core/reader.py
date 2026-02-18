@@ -30,6 +30,7 @@ def read_csv(filepath: str) -> pd.DataFrame:
     """
     df = pd.read_csv(
         filepath,
+        sep=";",
         decimal=",",
         dtype=COLUMN_DTYPES,
         on_bad_lines="warn",
@@ -58,6 +59,7 @@ def read_uploaded_file(uploaded_file) -> tuple[pd.DataFrame, str]:
     """
     df = pd.read_csv(
         uploaded_file,
+        sep=";",
         decimal=",",
         dtype=COLUMN_DTYPES,
         on_bad_lines="warn",

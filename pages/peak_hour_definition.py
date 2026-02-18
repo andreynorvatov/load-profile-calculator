@@ -33,7 +33,9 @@ def _render_charts(pivot_df: pd.DataFrame):
     top_1_peak_hour = pivot_df[top_1_op[0]].idxmax()
 
     # Вкладка для разных типов графиков
-    tab1, tab2, tab3 = st.tabs(["Профиль по часам", "Тепловая карта", "Пиковые значения"])
+    tab1, tab2, tab3 = st.tabs(
+        ["Профиль по часам", "Тепловая карта", "Пиковые значения"]
+    )
 
     with tab1:
         st.markdown("##### Профиль интенсивности по часам")
@@ -42,7 +44,9 @@ def _render_charts(pivot_df: pd.DataFrame):
         # Линейный график по часам для каждой операции
         fig = go.Figure()
         for col in pivot_df.columns:
-            fig.add_trace(go.Scatter(x=pivot_df.index, y=pivot_df[col], mode='lines', name=col))
+            fig.add_trace(
+                go.Scatter(x=pivot_df.index, y=pivot_df[col], mode="lines", name=col)
+            )
         fig.update_layout(
             xaxis_title="Час",
             yaxis_title="Интенсивность",
@@ -60,23 +64,27 @@ def _render_charts(pivot_df: pd.DataFrame):
         fig_top3 = go.Figure()
         # Суммарный профиль по всем операциям
         total_profile = pivot_df.sum(axis=1)
-        fig_top3.add_trace(go.Scatter(
-            x=pivot_df.index,
-            y=total_profile,
-            mode='lines',
-            name='Все операции',
-            line={"width": 3, "color": "gray"},
-        ))
+        fig_top3.add_trace(
+            go.Scatter(
+                x=pivot_df.index,
+                y=total_profile,
+                mode="lines",
+                name="Все операции",
+                line={"width": 3, "color": "gray"},
+            )
+        )
         # Профиль для каждой из топ-3 операций
         colors = ["#1f77b4", "#ff7f0e", "#2ca02c"]
         for i, op in enumerate(top_3_ops):
-            fig_top3.add_trace(go.Scatter(
-                x=pivot_df.index,
-                y=pivot_df[op],
-                mode='lines',
-                name=op,
-                line={"width": 2, "color": colors[i]},
-            ))
+            fig_top3.add_trace(
+                go.Scatter(
+                    x=pivot_df.index,
+                    y=pivot_df[op],
+                    mode="lines",
+                    name=op,
+                    line={"width": 2, "color": colors[i]},
+                )
+            )
         # Добавляем вертикальные линии пиковых часов для топ-3 операций
         for i, op in enumerate(top_3_ops):
             peak_hour = top_3_peak_hours[op]
@@ -100,21 +108,25 @@ def _render_charts(pivot_df: pd.DataFrame):
 
         fig_top1 = go.Figure()
         # Суммарный профиль по всем операциям
-        fig_top1.add_trace(go.Scatter(
-            x=pivot_df.index,
-            y=total_profile,
-            mode='lines',
-            name='Все операции',
-            line={"width": 3, "color": "gray"},
-        ))
+        fig_top1.add_trace(
+            go.Scatter(
+                x=pivot_df.index,
+                y=total_profile,
+                mode="lines",
+                name="Все операции",
+                line={"width": 3, "color": "gray"},
+            )
+        )
         # Профиль для топ-1 операции
-        fig_top1.add_trace(go.Scatter(
-            x=pivot_df.index,
-            y=pivot_df[top_1_op[0]],
-            mode='lines',
-            name=top_1_op[0],
-            line={"width": 2, "color": "#d62728"},
-        ))
+        fig_top1.add_trace(
+            go.Scatter(
+                x=pivot_df.index,
+                y=pivot_df[top_1_op[0]],
+                mode="lines",
+                name=top_1_op[0],
+                line={"width": 2, "color": "#d62728"},
+            )
+        )
         # Добавляем вертикальную линию пикового часа для топ-1 операции
         fig_top1.add_vline(
             x=top_1_peak_hour,
@@ -133,12 +145,14 @@ def _render_charts(pivot_df: pd.DataFrame):
         st.caption("Интенсивность операций по часам (чем темнее, тем выше значение)")
 
         # Тепловая карта через plotly
-        fig = go.Figure(data=go.Heatmap(
-            z=pivot_df.values,
-            x=pivot_df.columns,
-            y=pivot_df.index,
-            colorscale="YlOrRd",
-        ))
+        fig = go.Figure(
+            data=go.Heatmap(
+                z=pivot_df.values,
+                x=pivot_df.columns,
+                y=pivot_df.index,
+                colorscale="YlOrRd",
+            )
+        )
         fig.update_layout(
             xaxis_title="Операции",
             yaxis_title="Час",
@@ -190,12 +204,16 @@ def _get_filtered_dataframe() -> tuple[pd.DataFrame | None, list[str], int, int]
     removed_days = st.session_state.get("REMOVED_DAYS", [])
 
     # Количество дней до всех фильтров (из исходных данных)
-    all_dates_count = len(st.session_state.get("ALL_UNIQUE_DATES", [])) or len(available_dates)
+    all_dates_count = len(st.session_state.get("ALL_UNIQUE_DATES", [])) or len(
+        available_dates
+    )
 
     return df, available_dates, all_dates_count, len(removed_days)
 
 
-def _render_sidebar(available_dates: list, all_dates_count: int, removed_days_count: int):
+def _render_sidebar(
+    available_dates: list, all_dates_count: int, removed_days_count: int
+):
     """
     Отображает боковую панель с настройками.
 
@@ -211,7 +229,9 @@ def _render_sidebar(available_dates: list, all_dates_count: int, removed_days_co
         aggregation_method = st.selectbox(
             "Метод агрегации",
             options=["mean", "p90"],
-            format_func=lambda x: "Среднее значение" if x == "mean" else "90-й перцентиль",
+            format_func=lambda x: (
+                "Среднее значение" if x == "mean" else "90-й перцентиль"
+            ),
             help="Выберите метод агрегации данных по всем дням",
         )
         st.session_state.AGGREGATION_METHOD = aggregation_method
@@ -229,7 +249,9 @@ def _render_sidebar(available_dates: list, all_dates_count: int, removed_days_co
         ]
 
         # Находим NOT_SUITABLE_DAYS, которые есть в available_dates
-        not_suitable_in_available = [d for d in not_suitable_days if d in available_dates_str]
+        not_suitable_in_available = [
+            d for d in not_suitable_days if d in available_dates_str
+        ]
         not_suitable_count = len(not_suitable_in_available)
 
         # Дней после всех фильтров (для агрегации)
@@ -305,15 +327,26 @@ def _render_summary_metrics(pivot_df: pd.DataFrame) -> pd.DataFrame:
 
     # Собираем данные для DataFrame
     data = {
-        "Пиковый час дня": [f"{info['hour']:02d}:00" for info in peak_hours_info.values()],
-        "Значение пикового часа дня": [f"{info['value']:.2f}" for info in peak_hours_info.values()],
+        "Пиковый час дня": [
+            f"{info['hour']:02d}:00" for info in peak_hours_info.values()
+        ],
+        "Значение пикового часа дня": [
+            f"{info['value']:.2f}" for info in peak_hours_info.values()
+        ],
         "Интенсивность в общий пик-час": [
             f"{pivot_df[operation].loc[overall_peak_hour]:.2f}"
             for operation in peak_hours_info
         ],
         "Отклонение, %": [
-            ((peak_hours_info[operation]['value'] - pivot_df[operation].loc[overall_peak_hour]) / peak_hours_info[operation]['value'] * 100)
-            if peak_hours_info[operation]['value'] != 0
+            (
+                (
+                    peak_hours_info[operation]["value"]
+                    - pivot_df[operation].loc[overall_peak_hour]
+                )
+                / peak_hours_info[operation]["value"]
+                * 100
+            )
+            if peak_hours_info[operation]["value"] != 0
             else 0.0
             for operation in peak_hours_info
         ],
@@ -352,7 +385,9 @@ def main():
         return
 
     # Получаем отфильтрованный DataFrame
-    filtered_df, available_dates, all_dates_count, removed_days_count = _get_filtered_dataframe()
+    filtered_df, available_dates, all_dates_count, removed_days_count = (
+        _get_filtered_dataframe()
+    )
 
     if filtered_df is None or filtered_df.empty:
         st.warning(
@@ -385,9 +420,7 @@ def main():
     except ValueError as e:
         st.error(f"❌ Ошибка: {e}")
     except KeyError as e:
-        st.error(
-            f"❌ Ошибка: Отсутствуют необходимые колонки в данных. {e}"
-        )
+        st.error(f"❌ Ошибка: Отсутствуют необходимые колонки в данных. {e}")
     except TypeError as e:
         st.error(f"❌ Ошибка: Неверный тип данных. {e}")
     except Exception as e:

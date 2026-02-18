@@ -42,23 +42,15 @@ def _generate_sample_data(n_rows: int = 1000) -> pd.DataFrame:
     Returns:
         DataFrame с тестовыми данными
     """
-    dates = pd.date_range(
-        start="2026-01-01", periods=60, freq="D"
-    )
+    dates = pd.date_range(start="2026-01-01", periods=60, freq="D")
     operation_codes = [f"OP_{i:03d}" for i in range(1, 21)]
     hours = list(range(24))
 
     data = {
-        "DATE": [
-            dates[i] for i in random.choices(range(len(dates)), k=n_rows)
-        ],
+        "DATE": [dates[i] for i in random.choices(range(len(dates)), k=n_rows)],
         "HOUR": [random.choice(hours) for _ in range(n_rows)],
-        "OPERATION_CODE": [
-            random.choice(operation_codes) for _ in range(n_rows)
-        ],
-        "OPERATION_COUNT": [
-            random.randint(1, 500) for _ in range(n_rows)
-        ],
+        "OPERATION_CODE": [random.choice(operation_codes) for _ in range(n_rows)],
+        "OPERATION_COUNT": [random.randint(1, 500) for _ in range(n_rows)],
     }
 
     df = pd.DataFrame(data)
@@ -101,9 +93,7 @@ def _get_weekdays_only(dates: list[str]) -> list[str]:
     return weekdays
 
 
-def _validate_multiselect_state(
-    widget_key: str, valid_options: list
-) -> None:
+def _validate_multiselect_state(widget_key: str, valid_options: list) -> None:
     """
     Очистка состояния виджета multiselect от невалидных значений.
 
@@ -164,9 +154,7 @@ def _render_upload_section() -> None:
 
     with col2:
         st.markdown("**Или используйте тестовые данные:**")
-        if st.button(
-            "Загрузить тестовые данные", type="secondary", key="agg_sample"
-        ):
+        if st.button("Загрузить тестовые данные", type="secondary", key="agg_sample"):
             _handle_sample_data()
 
     if uploaded_file is not None:
@@ -238,14 +226,10 @@ def _render_filters() -> None:
         )
 
     unique_ops = st.session_state.UNIQUE_OPERATION_CODES
-    _validate_multiselect_state(
-        "operation_codes_multiselect", unique_ops
-    )
+    _validate_multiselect_state("operation_codes_multiselect", unique_ops)
 
     valid_default_codes = [
-        code
-        for code in st.session_state.REMOVED_OPERATION_CODES
-        if code in unique_ops
+        code for code in st.session_state.REMOVED_OPERATION_CODES if code in unique_ops
     ]
 
     st.sidebar.multiselect(
@@ -273,9 +257,7 @@ def _render_filters() -> None:
 
     _validate_multiselect_state("days_multiselect", unique_dates)
 
-    valid_default_days = [
-        d for d in st.session_state.REMOVED_DAYS if d in unique_dates
-    ]
+    valid_default_days = [d for d in st.session_state.REMOVED_DAYS if d in unique_dates]
 
     st.sidebar.multiselect(
         "Удалить дни",
@@ -329,12 +311,8 @@ def _get_dataframe_stats(df: pd.DataFrame) -> dict:
 
     days_count = df["DATE"].dt.date.nunique()
 
-    min_date_str = (
-        min_date.strftime("%d.%m.%Y") if pd.notna(min_date) else "N/A"
-    )
-    max_date_str = (
-        max_date.strftime("%d.%m.%Y") if pd.notna(max_date) else "N/A"
-    )
+    min_date_str = min_date.strftime("%d.%m.%Y") if pd.notna(min_date) else "N/A"
+    max_date_str = max_date.strftime("%d.%m.%Y") if pd.notna(max_date) else "N/A"
 
     return {
         "rows": len(df),
@@ -379,9 +357,7 @@ def _render_data_table() -> None:
         st.session_state.FILTERED_DATAFRAME,
         width="stretch",
         hide_index=True,
-        column_config={
-            "DATE": st.column_config.DateColumn(format="DD.MM.YYYY")
-        },
+        column_config={"DATE": st.column_config.DateColumn(format="DD.MM.YYYY")},
     )
 
 

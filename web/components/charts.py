@@ -26,7 +26,9 @@ def render_hourly_chart(
     for col in aggregated_df.columns:
         if col in stat_cols:
             continue
-        col_str = col.strftime("%Y-%m-%d") if isinstance(col, pd.Timestamp) else str(col)
+        col_str = (
+            col.strftime("%Y-%m-%d") if isinstance(col, pd.Timestamp) else str(col)
+        )
         if col_str not in excluded_days:
             date_columns.append(col)
 
@@ -70,7 +72,7 @@ def render_hourly_chart(
         hovermode="x unified",
     )
 
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, use_container_width=True)
 
 
 def render_operation_chart(

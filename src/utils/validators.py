@@ -2,7 +2,6 @@
 Валидация данных для приложения.
 """
 
-
 import pandas as pd
 
 from src.config import REQUIRED_COLUMNS

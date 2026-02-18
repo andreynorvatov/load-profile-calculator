@@ -41,9 +41,7 @@ def _get_available_dates(aggregated_df: pd.DataFrame) -> list[str]:
         Отсортированный список дат в формате YYYY-MM-DD
     """
     date_columns = [
-        col
-        for col in aggregated_df.columns
-        if col not in ["Ср.знач", "90%"]
+        col for col in aggregated_df.columns if col not in ["Ср.знач", "90%"]
     ]
 
     available_dates = []
@@ -113,9 +111,7 @@ def _handle_exclude_all(
     if new_excluded != st.session_state.NOT_SUITABLE_DAYS:
         st.session_state.NOT_SUITABLE_DAYS = new_excluded
         st.session_state.exclude_days_multiselect = new_excluded
-        st.session_state.PREV_EXCLUDE_ALL_ENABLED = (
-            st.session_state.EXCLUDE_ALL_ENABLED
-        )
+        st.session_state.PREV_EXCLUDE_ALL_ENABLED = st.session_state.EXCLUDE_ALL_ENABLED
         st.rerun()
 
 
@@ -152,17 +148,11 @@ def _render_filters(
     ):
         _handle_exclude_all(days_with_peak_hour_outside_range)
     else:
-        st.session_state.PREV_EXCLUDE_ALL_ENABLED = (
-            st.session_state.EXCLUDE_ALL_ENABLED
-        )
+        st.session_state.PREV_EXCLUDE_ALL_ENABLED = st.session_state.EXCLUDE_ALL_ENABLED
 
     # Поля для ручного ввода диапазона интенсивностей
-    default_min = min_max_from_aggregated_stats.get(METRIC_MEAN_HOUR, {}).get(
-        "min", 0
-    )
-    default_max = min_max_from_aggregated_stats.get(METRIC_MEAN_HOUR, {}).get(
-        "max", 0
-    )
+    default_min = min_max_from_aggregated_stats.get(METRIC_MEAN_HOUR, {}).get("min", 0)
+    default_max = min_max_from_aggregated_stats.get(METRIC_MEAN_HOUR, {}).get("max", 0)
 
     # Инициализация значений по умолчанию при первом запуске
     if st.session_state.INTENSITY_MIN_RANGE is None:
@@ -219,11 +209,7 @@ def _get_all_date_columns(aggregated_df: pd.DataFrame) -> list:
     Returns:
         Список колонок с датами
     """
-    return [
-        col
-        for col in aggregated_df.columns
-        if col not in ["Ср.знач", "90%"]
-    ]
+    return [col for col in aggregated_df.columns if col not in ["Ср.знач", "90%"]]
 
 
 def _get_filtered_date_columns(
@@ -241,9 +227,7 @@ def _get_filtered_date_columns(
         Список колонок с датами
     """
     all_date_columns = [
-        col
-        for col in aggregated_df.columns
-        if col not in ["Ср.знач", "90%"]
+        col for col in aggregated_df.columns if col not in ["Ср.знач", "90%"]
     ]
 
     date_columns = []
@@ -306,15 +290,15 @@ def _render_stats_table(
 
     # Исключаем дни, которые пользователь добавил вручную
     days_with_peak_hour_outside_range_filtered = [
-        day
-        for day in days_with_peak_hour_outside_range
-        if day not in excluded_days
+        day for day in days_with_peak_hour_outside_range if day not in excluded_days
     ]
 
     st.markdown("##### Неподходящие дни")
     if days_with_peak_hour_outside_range_filtered:
         st.warning(
-            ", ".join(str(day) for day in sorted(days_with_peak_hour_outside_range_filtered))
+            ", ".join(
+                str(day) for day in sorted(days_with_peak_hour_outside_range_filtered)
+            )
         )
     else:
         st.success("Все дни подходят")
@@ -459,7 +443,9 @@ def main():
 
         # Отображаем фильтры
         _render_filters(
-            available_dates, days_with_peak_hour_outside_range, min_max_from_aggregated_stats
+            available_dates,
+            days_with_peak_hour_outside_range,
+            min_max_from_aggregated_stats,
         )
 
         # Отображаем агрегированные данные
@@ -502,9 +488,7 @@ def main():
     except ValueError as e:
         st.error(f"❌ Ошибка: {e}")
     except KeyError as e:
-        st.error(
-            f"❌ Ошибка: Отсутствуют необходимые колонки в данных. {e}"
-        )
+        st.error(f"❌ Ошибка: Отсутствуют необходимые колонки в данных. {e}")
     except TypeError as e:
         st.error(f"❌ Ошибка: Неверный тип данных. {e}")
     except Exception as e:

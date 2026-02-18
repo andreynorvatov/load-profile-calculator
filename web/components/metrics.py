@@ -2,7 +2,6 @@
 Компоненты для отображения метрик.
 """
 
-
 import pandas as pd
 import streamlit as st
 
@@ -50,7 +49,9 @@ def render_summary_stats(aggregated_df: pd.DataFrame) -> None:
         hourly_sums = aggregated_df.sum(axis=1)
         peak_hour = hourly_sums.idxmax()
         peak_value = hourly_sums.max()
-        st.metric("Пик-час (максимум)", f"{peak_hour}:00", delta=f"{peak_value:,.0f} операций")
+        st.metric(
+            "Пик-час (максимум)", f"{peak_hour}:00", delta=f"{peak_value:,.0f} операций"
+        )
 
     with col3:
         total = aggregated_df.sum().sum()
