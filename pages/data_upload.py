@@ -19,14 +19,14 @@ from src.core.reader import read_uploaded_file
 def _init_session_state() -> None:
     """Инициализация session state значениями по умолчанию."""
     defaults = {
-        "ROW_DATAFRAME": None,
-        "ROW_DATA_FILENAME": "",
-        "FILTERED_DATAFRAME": None,
-        "REMOVE_WEEKENDS_ENABLED": False,
-        "REMOVED_OPERATION_CODES": [],
-        "REMOVED_DAYS": [],
-        "UNIQUE_OPERATION_CODES": None,
-        "UNIQUE_DATES": None,
+        "ROW_DATAFRAME": None,  # Исходные данные до фильтрации
+        "ROW_DATA_FILENAME": "",  # Имя загруженного файла
+        "FILTERED_DATAFRAME": None,  # Данные после применения всех фильтров
+        "REMOVE_WEEKENDS_ENABLED": False,  # Флаг удаления выходных дней
+        "REMOVED_OPERATION_CODES": [],  # Список кодов операций для удаления
+        "REMOVED_DAYS": [],  # Список дат для удаления
+        "UNIQUE_OPERATION_CODES": None,  # Кэш уникальных кодов операций
+        "ALL_UNIQUE_DATES": None,  # Кэш всех уникальных дат (включая выходные)
     }
     for key, value in defaults.items():
         st.session_state.setdefault(key, value)
@@ -79,6 +79,26 @@ def _get_unique_dates(df: pd.DataFrame) -> list[str]:
         return []
     unique_dates = df["DATE"].dropna().dt.date.unique()
     return sorted([d.strftime("%Y-%m-%d") for d in unique_dates])
+
+
+def _get_weekdays_only(dates: list[str]) -> list[str]:
+    """
+    Фильтрация списка дат, оставляя только будние дни (пн-пт).
+
+    Args:
+        dates: Список дат в формате YYYY-MM-DD
+
+    Returns:
+        Список дат без выходных (суббота и воскресенье)
+    """
+    weekdays = []
+    for date_str in dates:
+        date_obj = pd.to_datetime(date_str)
+        # В pandas: понедельник=0, воскресенье=6
+        # Выходные: суббота (5) и воскресенье (6)
+        if date_obj.weekday() < 5:
+            weekdays.append(date_str)
+    return weekdays
 
 
 def _validate_multiselect_state(
@@ -170,7 +190,7 @@ def _handle_file_upload(uploaded_file) -> None:
         st.session_state.FILTERED_DATAFRAME = st.session_state.ROW_DATAFRAME
         _reset_filters()
         st.session_state.UNIQUE_OPERATION_CODES = None
-        st.session_state.UNIQUE_DATES = None
+        st.session_state.ALL_UNIQUE_DATES = None
     except Exception as e:
         st.error(f"Ошибка при загрузке данных: {e}")
 
@@ -186,7 +206,7 @@ def _handle_sample_data() -> None:
         st.session_state.FILTERED_DATAFRAME = st.session_state.ROW_DATAFRAME
         _reset_filters()
         st.session_state.UNIQUE_OPERATION_CODES = None
-        st.session_state.UNIQUE_DATES = None
+        st.session_state.ALL_UNIQUE_DATES = None
         st.rerun()
 
 
@@ -195,6 +215,7 @@ def _reset_filters() -> None:
     st.session_state.REMOVE_WEEKENDS_ENABLED = False
     st.session_state.REMOVED_OPERATION_CODES = []
     st.session_state.REMOVED_DAYS = []
+    st.session_state.ALL_UNIQUE_DATES = None
 
 
 def _render_filters() -> None:
@@ -237,12 +258,19 @@ def _render_filters() -> None:
     )
 
     # Фильтр дней
-    if st.session_state.UNIQUE_DATES is None:
-        st.session_state.UNIQUE_DATES = _get_unique_dates(
+    if st.session_state.ALL_UNIQUE_DATES is None:
+        st.session_state.ALL_UNIQUE_DATES = _get_unique_dates(
             st.session_state.ROW_DATAFRAME
         )
 
-    unique_dates = st.session_state.UNIQUE_DATES
+    all_unique_dates = st.session_state.ALL_UNIQUE_DATES
+
+    # Если включено удаление выходных, исключаем их из списка дней
+    if st.session_state.REMOVE_WEEKENDS_ENABLED:
+        unique_dates = _get_weekdays_only(all_unique_dates)
+    else:
+        unique_dates = all_unique_dates
+
     _validate_multiselect_state("days_multiselect", unique_dates)
 
     valid_default_days = [
