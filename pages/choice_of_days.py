@@ -23,6 +23,8 @@ def _init_session_state() -> None:
         "NOT_SUITABLE_DAYS": [],
         "EXCLUDE_ALL_ENABLED": False,
         "PREV_EXCLUDE_ALL_ENABLED": False,
+        "INTENSITY_MIN_RANGE": None,
+        "INTENSITY_MAX_RANGE": None,
     }
     for key, value in defaults.items():
         st.session_state.setdefault(key, value)
@@ -120,6 +122,7 @@ def _handle_exclude_all(
 def _render_filters(
     available_dates: list[str],
     days_with_peak_hour_outside_range: list,
+    min_max_from_aggregated_stats: dict,
 ) -> None:
     """
     Отображение панели фильтров в sidebar.
@@ -127,6 +130,7 @@ def _render_filters(
     Args:
         available_dates: Список доступных дат
         days_with_peak_hour_outside_range: Список неподходящих дней
+        min_max_from_aggregated_stats: Мин/макс значения интенсивности
     """
     st.sidebar.subheader(":material/instant_mix: Фильтрация данных")
 
@@ -151,6 +155,44 @@ def _render_filters(
         st.session_state.PREV_EXCLUDE_ALL_ENABLED = (
             st.session_state.EXCLUDE_ALL_ENABLED
         )
+
+    # Поля для ручного ввода диапазона интенсивностей
+    default_min = min_max_from_aggregated_stats.get(METRIC_MEAN_HOUR, {}).get(
+        "min", 0
+    )
+    default_max = min_max_from_aggregated_stats.get(METRIC_MEAN_HOUR, {}).get(
+        "max", 0
+    )
+
+    # Инициализация значений по умолчанию при первом запуске
+    if st.session_state.INTENSITY_MIN_RANGE is None:
+        st.session_state.INTENSITY_MIN_RANGE = default_min
+    if st.session_state.INTENSITY_MAX_RANGE is None:
+        st.session_state.INTENSITY_MAX_RANGE = default_max
+
+    col_min, col_max = st.sidebar.columns(2)
+    with col_min:
+        intensity_min = st.number_input(
+            "Мин. интенсивность",
+            value=float(st.session_state.INTENSITY_MIN_RANGE),
+            key="intensity_min_input",
+            min_value=0.0,
+        )
+    with col_max:
+        intensity_max = st.number_input(
+            "Макс. интенсивность",
+            value=float(st.session_state.INTENSITY_MAX_RANGE),
+            key="intensity_max_input",
+            min_value=0.0,
+        )
+
+    # Обновляем session_state при изменении значений
+    if intensity_min != st.session_state.INTENSITY_MIN_RANGE:
+        st.session_state.INTENSITY_MIN_RANGE = intensity_min
+        st.rerun()
+    if intensity_max != st.session_state.INTENSITY_MAX_RANGE:
+        st.session_state.INTENSITY_MAX_RANGE = intensity_max
+        st.rerun()
 
     # Мультиселект для выбора дат, которые нужно исключить из графика
     selected_dates = st.sidebar.multiselect(
@@ -353,8 +395,18 @@ def _perform_aggregation(df: pd.DataFrame) -> tuple:
     min_max_from_aggregated_stats = get_min_max_from_aggregated_stats(
         aggregated_stats_from_pivot
     )
-    mi = min_max_from_aggregated_stats.get(METRIC_MEAN_HOUR).get("min")
-    mx = min_max_from_aggregated_stats.get(METRIC_MEAN_HOUR).get("max")
+
+    # Используем пользовательские значения или значения по умолчанию
+    if st.session_state.INTENSITY_MIN_RANGE is not None:
+        mi = st.session_state.INTENSITY_MIN_RANGE
+    else:
+        mi = min_max_from_aggregated_stats.get(METRIC_MEAN_HOUR).get("min")
+
+    if st.session_state.INTENSITY_MAX_RANGE is not None:
+        mx = st.session_state.INTENSITY_MAX_RANGE
+    else:
+        mx = min_max_from_aggregated_stats.get(METRIC_MEAN_HOUR).get("max")
+
     days_with_peak_hour_outside_range = get_days_with_peak_hour_outside_range(
         aggregated_stats_from_pivot, mi, mx
     )
@@ -398,7 +450,9 @@ def main():
         _validate_excluded_days(available_dates)
 
         # Отображаем фильтры
-        _render_filters(available_dates, days_with_peak_hour_outside_range)
+        _render_filters(
+            available_dates, days_with_peak_hour_outside_range, min_max_from_aggregated_stats
+        )
 
         # Отображаем агрегированные данные
         _render_aggregated_data(aggregated_df)
@@ -415,7 +469,7 @@ def main():
             aggregated_df, st.session_state.NOT_SUITABLE_DAYS
         )
 
-        # Отрисовываем график
+        # Отображаем график
         _render_chart(aggregated_df, date_columns)
 
         # Отображаем дополнительную статистику
