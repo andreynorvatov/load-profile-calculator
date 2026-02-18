@@ -209,6 +209,23 @@ def _render_filters(
         st.rerun()
 
 
+def _get_all_date_columns(aggregated_df: pd.DataFrame) -> list:
+    """
+    Получение списка всех колонок с датами.
+
+    Args:
+        aggregated_df: Агрегированный DataFrame
+
+    Returns:
+        Список колонок с датами
+    """
+    return [
+        col
+        for col in aggregated_df.columns
+        if col not in ["Ср.знач", "90%"]
+    ]
+
+
 def _get_filtered_date_columns(
     aggregated_df: pd.DataFrame,
     excluded_days: list[str],
@@ -256,6 +273,7 @@ def _render_stats_table(
     aggregated_stats_from_pivot: pd.DataFrame,
     min_max_from_aggregated_stats: dict,
     days_with_peak_hour_outside_range: list,
+    excluded_days: list[str],
 ) -> None:
     """
     Отображение таблицы статистики.
@@ -264,18 +282,49 @@ def _render_stats_table(
         aggregated_stats_from_pivot: Pivot таблица статистики
         min_max_from_aggregated_stats: Мин/макс значения
         days_with_peak_hour_outside_range: Список неподходящих дней
+        excluded_days: Список дней, исключенных пользователем вручную
     """
     st.markdown("---")
     st.markdown("##### Распределение операций по часам (все дни)")
     st.dataframe(aggregated_stats_from_pivot, width="stretch")
 
-    st.text(min_max_from_aggregated_stats)
-    st.text(days_with_peak_hour_outside_range)
+    st.markdown("##### Диапазон интенсивности")
+    if min_max_from_aggregated_stats:
+        intensity_df = pd.DataFrame(
+            [
+                {
+                    "Метрика": metric,
+                    "Min": f"{stats['min']:.1f}",
+                    "Max": f"{stats['max']:.1f}",
+                }
+                for metric, stats in min_max_from_aggregated_stats.items()
+            ]
+        )
+        st.dataframe(intensity_df, hide_index=True, use_container_width=True)
+    else:
+        st.info("Нет данных о диапазоне интенсивности")
+
+    # Исключаем дни, которые пользователь добавил вручную
+    days_with_peak_hour_outside_range_filtered = [
+        day
+        for day in days_with_peak_hour_outside_range
+        if day not in excluded_days
+    ]
+
+    st.markdown("##### Неподходящие дни")
+    if days_with_peak_hour_outside_range_filtered:
+        st.warning(
+            ", ".join(str(day) for day in sorted(days_with_peak_hour_outside_range_filtered))
+        )
+    else:
+        st.success("Все дни подходят")
 
 
 def _render_chart(
     aggregated_df: pd.DataFrame,
     date_columns: list,
+    key: str = "hourly_chart",
+    title: str = "Операции по часам для каждого дня",
 ) -> None:
     """
     Отрисовка графика операций по часам.
@@ -283,6 +332,8 @@ def _render_chart(
     Args:
         aggregated_df: Агрегированный DataFrame
         date_columns: Список колонок с датами для отображения
+        key: Уникальный ключ для виджета plotly_chart
+        title: Заголовок графика
     """
     if len(date_columns) == 0:
         st.info("Нет данных для построения графика")
@@ -307,7 +358,7 @@ def _render_chart(
         x="HOUR",
         y="Количество операций",
         color="Дата",
-        title="Операции по часам для каждого дня",
+        title=title,
         labels={
             "HOUR": "Час",
             "Количество операций": "Количество операций",
@@ -331,48 +382,7 @@ def _render_chart(
     )
 
     # Отображаем график
-    st.plotly_chart(fig, width="stretch")
-
-
-def _render_statistics(
-    aggregated_df: pd.DataFrame,
-    date_columns: list,
-    peak_hour_data: dict,
-) -> None:
-    """
-    Отображение дополнительной статистики.
-
-    Args:
-        aggregated_df: Агрегированный DataFrame
-        date_columns: Список колонок с датами
-        peak_hour_data: Данные о пиковых часах
-    """
-    st.markdown("---")
-    st.subheader("Статистика по часам")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        if date_columns:
-            total_operations = aggregated_df[date_columns].sum().sum()
-            avg_daily_total = aggregated_df[date_columns].sum().mean()
-        else:
-            total_operations = 0
-            avg_daily_total = 0
-
-        st.metric("Общее количество операций", f"{total_operations:,.0f}")
-        st.metric(
-            "Пик-час (ср.знач.)", f"{peak_hour_data.get('mean').get('hour')}"
-        )
-
-    with col2:
-        st.metric(
-            "Среднее количество операций в день", f"{avg_daily_total:,.0f}"
-        )
-        st.metric(
-            "Пик-час (90 персентиль)",
-            f"{peak_hour_data.get('90_pct').get('hour')}",
-        )
+    st.plotly_chart(fig, width="stretch", key=key)
 
 
 def _perform_aggregation(df: pd.DataFrame) -> tuple:
@@ -413,7 +423,6 @@ def _perform_aggregation(df: pd.DataFrame) -> tuple:
 
     return (
         aggregated_df,
-        peak_hour_data,
         aggregated_stats_from_pivot,
         min_max_from_aggregated_stats,
         days_with_peak_hour_outside_range,
@@ -437,7 +446,6 @@ def main():
         with st.spinner("Выполняется агрегация данных..."):
             (
                 aggregated_df,
-                peak_hour_data,
                 aggregated_stats_from_pivot,
                 min_max_from_aggregated_stats,
                 days_with_peak_hour_outside_range,
@@ -462,18 +470,34 @@ def main():
             aggregated_stats_from_pivot,
             min_max_from_aggregated_stats,
             days_with_peak_hour_outside_range,
+            st.session_state.NOT_SUITABLE_DAYS,
         )
+
+        # Получаем все колонки с датами (без фильтрации)
+        all_date_columns = _get_all_date_columns(aggregated_df)
 
         # Получаем отфильтрованные колонки с датами
         date_columns = _get_filtered_date_columns(
             aggregated_df, st.session_state.NOT_SUITABLE_DAYS
         )
 
-        # Отображаем график
-        _render_chart(aggregated_df, date_columns)
+        # Отображаем график с фильтрацией
+        st.markdown("---")
+        _render_chart(
+            aggregated_df,
+            date_columns,
+            key="hourly_chart_filtered",
+            title="Операции по часам (с примененными фильтрами)",
+        )
 
-        # Отображаем дополнительную статистику
-        _render_statistics(aggregated_df, date_columns, peak_hour_data)
+        # Отображаем график без фильтрации (все дни)
+        st.markdown("---")
+        _render_chart(
+            aggregated_df,
+            all_date_columns,
+            key="hourly_chart_all",
+            title="Операции по часам (все дни без фильтров)",
+        )
 
     except ValueError as e:
         st.error(f"❌ Ошибка: {e}")
