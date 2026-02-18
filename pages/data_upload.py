@@ -1,10 +1,5 @@
 import streamlit as st
 import pandas as pd
-import sys
-from pathlib import Path
-
-# Добавляем родительскую директорию в путь для импортов
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.csv_reader import read_uploaded_file
 from src.remove_data import remove_weekends, remove_operation_codes, remove_days
@@ -14,7 +9,7 @@ def main():
     # ========== Инициализация session state для хранения данных ========== 
     st.session_state.setdefault("ROW_DATAFRAME", None)  # Оригинальные данные (до фильтрации)
     st.session_state.setdefault("ROW_DATA_FILENAME", "")
-    st.session_state.setdefault("FILTRED_DATAFRAME", None)  # Данные после применения фильтров (текущие)
+    st.session_state.setdefault("FILTERED_DATAFRAME", None)  # Данные после применения фильтров (текущие)
     st.session_state.setdefault("REMOVE_WEEKENDS_ENABLED", False)
     st.session_state.setdefault("REMOVED_OPERATION_CODES", [])
     st.session_state.setdefault("REMOVED_DAYS", [])
@@ -42,8 +37,8 @@ def main():
                 st.session_state.ROW_DATAFRAME, st.session_state.ROW_DATA_FILENAME = read_uploaded_file(
                     uploaded_file
                 )
-                # Копируем в FILTRED_DATAFRAME (текущие, пока без фильтров)
-                st.session_state.FILTRED_DATAFRAME = st.session_state.ROW_DATAFRAME.copy()
+                # Копируем в FILTERED_DATAFRAME (текущие, пока без фильтров)
+                st.session_state.FILTERED_DATAFRAME = st.session_state.ROW_DATAFRAME.copy()
                 # Сбрасываем фильтры
                 st.session_state.REMOVE_WEEKENDS_ENABLED = False
                 st.session_state.REMOVED_OPERATION_CODES = []
@@ -59,8 +54,8 @@ def main():
                 # st.session_state.ROW_DATAFRAME = generate_sample_data()
                 st.warning("Todo Сделать генерацию фейковых данных")
                 st.session_state.ROW_DATA_FILENAME = "Тестовые данные"
-            # Копируем загруженные данные в FILTRED_DATAFRAME (текущие)
-            st.session_state.FILTRED_DATAFRAME = st.session_state.ROW_DATAFRAME.copy()
+            # Копируем загруженные данные в FILTERED_DATAFRAME (текущие)
+            st.session_state.FILTERED_DATAFRAME = st.session_state.ROW_DATAFRAME.copy()
             # Сбрасываем фильтры
             st.session_state.REMOVE_WEEKENDS_ENABLED = False
             st.session_state.REMOVED_OPERATION_CODES = []
@@ -155,8 +150,8 @@ def main():
 
         if filters_changed and st.session_state.ROW_DATAFRAME is not None:
             try:
-                # Применяем фильтры к оригинальным данным (ROW_DATAFRAME) и сохраняем результат в FILTRED_DATAFRAME
-                st.session_state.FILTRED_DATAFRAME = apply_filters(st.session_state.ROW_DATAFRAME)
+                # Применяем фильтры к оригинальным данным (ROW_DATAFRAME) и сохраняем результат в FILTERED_DATAFRAME
+                st.session_state.FILTERED_DATAFRAME = apply_filters(st.session_state.ROW_DATAFRAME)
                 st.rerun()
             except Exception as e:
                 st.error(f"Ошибка при применении фильтров: {e}")
@@ -169,21 +164,21 @@ def main():
                     st.session_state.REMOVED_DAYS = []
 
     # ========== ОТОБРАЖЕНИЕ ДАННЫХ ==========
-    if st.session_state.FILTRED_DATAFRAME is not None:
+    if st.session_state.FILTERED_DATAFRAME is not None:
         # Извлечение минимальной и максимальной даты из текущих (отфильтрованных) данных
-        min_date = st.session_state.FILTRED_DATAFRAME['DATE'].min()
-        max_date = st.session_state.FILTRED_DATAFRAME['DATE'].max()
+        min_date = st.session_state.FILTERED_DATAFRAME['DATE'].min()
+        max_date = st.session_state.FILTERED_DATAFRAME['DATE'].max()
         days_difference = (max_date - min_date).days + 1 if pd.notna(min_date) and pd.notna(max_date) else 0
 
-        unique_ops = st.session_state.FILTRED_DATAFRAME['OPERATION_CODE'].nunique()
+        unique_ops = st.session_state.FILTERED_DATAFRAME['OPERATION_CODE'].nunique()
         min_date_str = min_date.strftime("%d.%m.%Y") if pd.notna(min_date) else "N/A"
         max_date_str = max_date.strftime("%d.%m.%Y") if pd.notna(max_date) else "N/A"
         st.caption(
-            f"Строк: {len(st.session_state.FILTRED_DATAFRAME):,}, Уникальных кодов операций: {unique_ops}, Диапазон дат: {min_date_str}-{max_date_str}, Дней: {days_difference}")
+            f"Строк: {len(st.session_state.FILTERED_DATAFRAME):,}, Уникальных кодов операций: {unique_ops}, Диапазон дат: {min_date_str}-{max_date_str}, Дней: {days_difference}")
 
         # Отображение основных данных (текущих, после фильтрации)
         st.dataframe(
-            st.session_state.FILTRED_DATAFRAME,
+            st.session_state.FILTERED_DATAFRAME,
             width="stretch",
             hide_index=True,
             column_config={

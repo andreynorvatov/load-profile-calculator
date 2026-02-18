@@ -1,11 +1,6 @@
 import streamlit as st
 import pandas as pd
-import sys
 import plotly.express as px
-from pathlib import Path
-
-# Добавляем родительскую директорию в путь для импортов
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.aggregation import aggregate_by_hour_and_day, get_peak_hour, get_aggregated_stats_from_pivot, get_min_max_from_aggregated_stats, get_days_with_peak_hour_outside_range
 
@@ -15,11 +10,11 @@ def main():
     # ========== Агрегация данных ==========
     
     # Проверяем наличие отфильтрованных данных
-    if st.session_state.FILTRED_DATAFRAME is None:
+    if st.session_state.FILTERED_DATAFRAME is None:
         st.warning("Загрузите данные на странице 'Загрузка данных'", icon=":material/brightness_alert:")
         return
     
-    df = st.session_state.FILTRED_DATAFRAME
+    df = st.session_state.FILTERED_DATAFRAME
     
     # Инициализируем session state для хранения агрегированного датафрейма
     st.session_state.setdefault("AGGREGATED_DATAFRAME", None)
