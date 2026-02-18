@@ -286,19 +286,21 @@ def _on_filter_change(filter_type: str) -> None:
         _reset_filters()
 
 
-def _render_data_stats() -> None:
-    """Отображение статистики по данным."""
-    df = st.session_state.FILTERED_DATAFRAME
+def _get_dataframe_stats(df: pd.DataFrame) -> dict:
+    """
+    Получение статистики по DataFrame.
+
+    Args:
+        df: DataFrame для анализа
+
+    Returns:
+        Словарь со статистикой
+    """
     min_date = df["DATE"].min()
     max_date = df["DATE"].max()
 
-    days_difference = (
-        (max_date - min_date).days + 1
-        if pd.notna(min_date) and pd.notna(max_date)
-        else 0
-    )
+    days_count = df["DATE"].dt.date.nunique()
 
-    unique_ops = df["OPERATION_CODE"].nunique()
     min_date_str = (
         min_date.strftime("%d.%m.%Y") if pd.notna(min_date) else "N/A"
     )
@@ -306,12 +308,41 @@ def _render_data_stats() -> None:
         max_date.strftime("%d.%m.%Y") if pd.notna(max_date) else "N/A"
     )
 
-    st.caption(
-        f"Строк: {len(df):,}, "
-        f"Уникальных кодов операций: {unique_ops}, "
-        f"Диапазон дат: {min_date_str}-{max_date_str}, "
-        f"Дней: {days_difference}"
-    )
+    return {
+        "rows": len(df),
+        "unique_operation_codes": df["OPERATION_CODE"].nunique(),
+        "date_range": f"{min_date_str}-{max_date_str}",
+        "days": days_count,
+    }
+
+
+def _render_data_stats() -> None:
+    """Отображение статистики по данным до и после фильтрации."""
+    row_df = st.session_state.ROW_DATAFRAME
+    filtered_df = st.session_state.FILTERED_DATAFRAME
+
+    row_stats = _get_dataframe_stats(row_df)
+    filtered_stats = _get_dataframe_stats(filtered_df)
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.markdown("**До фильтрации**")
+        st.caption(
+            f"Строк: {row_stats['rows']:,}\n\n"
+            f"Уникальных кодов операций: {row_stats['unique_operation_codes']}\n\n"
+            f"Диапазон дат: {row_stats['date_range']}\n\n"
+            f"Дней: {row_stats['days']}"
+        )
+
+    with col2:
+        st.markdown("**После фильтрации**")
+        st.caption(
+            f"Строк: {filtered_stats['rows']:,}\n\n"
+            f"Уникальных кодов операций: {filtered_stats['unique_operation_codes']}\n\n"
+            f"Диапазон дат: {filtered_stats['date_range']}\n\n"
+            f"Дней: {filtered_stats['days']}"
+        )
 
 
 def _render_data_table() -> None:

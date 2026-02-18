@@ -41,7 +41,7 @@ def _get_available_dates(aggregated_df: pd.DataFrame) -> list[str]:
     date_columns = [
         col
         for col in aggregated_df.columns
-        if col not in ["Ср.знач", "90%", "Процентное распределение"]
+        if col not in ["Ср.знач", "90%"]
     ]
 
     available_dates = []
@@ -184,7 +184,7 @@ def _get_filtered_date_columns(
     all_date_columns = [
         col
         for col in aggregated_df.columns
-        if col not in ["Ср.знач", "90%", "Процентное распределение"]
+        if col not in ["Ср.знач", "90%"]
     ]
 
     date_columns = []
