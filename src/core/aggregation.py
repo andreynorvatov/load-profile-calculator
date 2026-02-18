@@ -1,12 +1,23 @@
+"""
+Агрегация данных для расчёта профиля нагрузочного тестирования.
+"""
+
+
 import pandas as pd
-from typing import Union, Dict, List
+
+from src.config import METRIC_DEVIATION_MEAN
+from src.config import METRIC_DEVIATION_P90
+from src.config import METRIC_MEAN_HOUR
+from src.config import METRIC_P90_HOUR
+from src.config import METRIC_PEAK_HOUR
+from src.types import PeakHourData
 
 
 def aggregate_by_hour_and_day(
     df: pd.DataFrame,
     date_column: str = "DATE",
     hour_column: str = "HOUR",
-    value_column: str = "OPERATION_COUNT"
+    value_column: str = "OPERATION_COUNT",
 ) -> pd.DataFrame:
     """
     Агрегирует данные по дням (DATE) и часам (HOUR) с суммированием OPERATION_COUNT.
@@ -39,7 +50,7 @@ def aggregate_by_hour_and_day(
         >>> result = aggregate_by_hour_and_day(df)
         >>> print(result)
         DATE  2026-02-11  2026-02-12  Ср.знач   90%  Процентное распределение
-        HOUR                                                             
+        HOUR
         1              3          0       1.5    2.0                     50.0
         2              0          3       3.0    3.0                     50.0
     """
@@ -72,8 +83,8 @@ def aggregate_by_hour_and_day(
         values=value_column,
         index=hour_column,
         columns=date_column,
-        aggfunc='sum',
-        fill_value=0
+        aggfunc="sum",
+        fill_value=0,
     )
 
     # Убедимся, что все часы от 0 до 23 присутствуют в индексе
@@ -84,52 +95,51 @@ def aggregate_by_hour_and_day(
     pivot = pivot.sort_index(axis=1)
 
     # Преобразуем колонки с датами (Timestamp) в строки для единообразия типов
-    # Это предотвращает предупреждение PyArrow о смешанных типах имен колонок
     pivot.columns = [
-        col.strftime('%Y-%m-%d') if isinstance(col, pd.Timestamp) else col
+        col.strftime("%Y-%m-%d") if isinstance(col, pd.Timestamp) else col
         for col in pivot.columns
     ]
 
     # Вычисляем статистики по всем дням для каждого часа
-    # Среднее значение по всем дням для каждого часа
     mean_series = pivot.mean(axis=1)
-    # 90-й перцентиль по всем дням для каждого часа
     p90_series = pivot.quantile(0.9, axis=1)
 
     # Добавляем статистики как новые колонки
-    pivot['Ср.знач'] = mean_series
-    pivot['90%'] = p90_series
-
+    pivot["Ср.знач"] = mean_series
+    pivot["90%"] = p90_series
 
     return pivot
 
 
-def get_peak_hour(df):
+def get_peak_hour(df: pd.DataFrame) -> PeakHourData:
     """
-    Функция для получения максимальных значений и их индексов из DataFrame
+    Функция для получения максимальных значений и их индексов из DataFrame.
 
-    Параметры:
-    df - входной DataFrame с колонками 'Ср.знач' и '90%'
+    Args:
+        df: DataFrame с колонками 'Ср.знач' и '90%'
 
-    Возвращает:
-    Словарь с максимальными значениями и их индексами
+    Returns:
+        Словарь с максимальными значениями и их индексами:
+        {
+            "mean": {"value": ..., "hour": ...},
+            "90_pct": {"value": ..., "hour": ...}
+        }
     """
-
     return {
         "mean": {
-            "value": df['Ср.знач'].max(),
-            "hour": df['Ср.знач'].idxmax()
+            "value": df["Ср.знач"].max(),
+            "hour": df["Ср.знач"].idxmax(),
         },
         "90_pct": {
-            "value": df['90%'].max(),
-            "hour": df['90%'].idxmax(),
-        }
+            "value": df["90%"].max(),
+            "hour": df["90%"].idxmax(),
+        },
     }
 
 
 def get_aggregated_stats_from_pivot(
     pivot_df: pd.DataFrame,
-    peak_hour_data: Dict[str, Dict]
+    peak_hour_data: PeakHourData,
 ) -> pd.DataFrame:
     """
     Извлекает агрегированную статистику из pivot-таблицы и возвращает DataFrame.
@@ -163,19 +173,23 @@ def get_aggregated_stats_from_pivot(
         raise ValueError("Pivot DataFrame пустой")
 
     # Проверяем наличие колонок 'Ср.знач' и '90%'
-    required_stat_cols = ['Ср.знач', '90%']
+    required_stat_cols = ["Ср.знач", "90%"]
     missing_cols = [col for col in required_stat_cols if col not in pivot_df.columns]
     if missing_cols:
         raise ValueError(f"В pivot DataFrame не найдены колонки: {missing_cols}")
 
     # Проверяем структуру peak_hour_data
-    if 'mean' not in peak_hour_data or '90_pct' not in peak_hour_data:
-        raise KeyError("peak_hour_data должен содержать ключи 'mean' и '90_pct'")
-    if 'hour' not in peak_hour_data['mean'] or 'hour' not in peak_hour_data['90_pct']:
-        raise KeyError("peak_hour_data['mean'] должен иметь ключ 'hour', а ['90_pct'] - 'hour'")
+    if "mean" not in peak_hour_data or "90_pct" not in peak_hour_data:
+        raise KeyError(
+            "peak_hour_data должен содержать ключи 'mean' и '90_pct'"
+        )
+    if "hour" not in peak_hour_data["mean"] or "hour" not in peak_hour_data["90_pct"]:
+        raise KeyError(
+            "peak_hour_data['mean'] должен иметь ключ 'hour', а ['90_pct'] - 'hour'"
+        )
 
-    mean_peak_hour = peak_hour_data['mean']['hour']
-    p90_peak_hour = peak_hour_data['90_pct']['hour']
+    mean_peak_hour = peak_hour_data["mean"]["hour"]
+    p90_peak_hour = peak_hour_data["90_pct"]["hour"]
 
     # Получаем все колонки (даты + статистики)
     all_columns = pivot_df.columns.tolist()
@@ -187,23 +201,23 @@ def get_aggregated_stats_from_pivot(
     max_vals = []
     for col in all_columns:
         max_vals.append(float(pivot_df[col].max()))
-    data['Пик-час дня'] = max_vals
+    data[METRIC_PEAK_HOUR] = max_vals
 
     # 2. Значения для mean hour каждой колонки
     mean_hour_vals = []
     for col in all_columns:
         mean_hour_vals.append(float(pivot_df.loc[mean_peak_hour, col]))
-    data['Интенсивность в итоговый пик-час (ср.знач.)'] = mean_hour_vals
+    data[METRIC_MEAN_HOUR] = mean_hour_vals
 
     # 3. Значения для 90_pct hour каждой колонки
     p90_hour_vals = []
     for col in all_columns:
         p90_hour_vals.append(float(pivot_df.loc[p90_peak_hour, col]))
-    data['Интенсивность в итоговый пик-час (90 персентиль)'] = p90_hour_vals
+    data[METRIC_P90_HOUR] = p90_hour_vals
 
     # 4. Отклонение в процентах между максимумом и mean hour
     deviation_mean_vals = []
-    for i, col in enumerate(all_columns):
+    for i, _col in enumerate(all_columns):
         max_val = max_vals[i]
         mean_hour_val = mean_hour_vals[i]
         if max_val == 0:
@@ -211,11 +225,11 @@ def get_aggregated_stats_from_pivot(
         else:
             deviation = ((max_val - mean_hour_val) / max_val) * 100
             deviation_mean_vals.append(round(float(deviation), 2))
-    data['Отклонение пик-часа дня от общего пик-часа (ср.знач)'] = deviation_mean_vals
+    data[METRIC_DEVIATION_MEAN] = deviation_mean_vals
 
     # 5. Отклонение в процентах между максимумом и 90_pct hour
     deviation_p90_vals = []
-    for i, col in enumerate(all_columns):
+    for i, _col in enumerate(all_columns):
         max_val = max_vals[i]
         p90_hour_val = p90_hour_vals[i]
         if max_val == 0:
@@ -223,28 +237,28 @@ def get_aggregated_stats_from_pivot(
         else:
             deviation = ((max_val - p90_hour_val) / max_val) * 100
             deviation_p90_vals.append(round(float(deviation), 2))
-    data['Отклонение пик-часа дня от общего пик-часа (90 персентиль)'] = deviation_p90_vals
+    data[METRIC_DEVIATION_P90] = deviation_p90_vals
 
     # Создаем DataFrame
     result_df = pd.DataFrame(data, index=all_columns).T
-    result_df.index.name = 'Метрика'
+    result_df.index.name = "Метрика"
 
     # Добавляем информацию о пиковых часах как атрибуты
-    result_df.attrs['mean_hour_info'] = {
-        'value': float(peak_hour_data['mean']['value']),
-        'hour': int(peak_hour_data['mean']['hour'])
+    result_df.attrs["mean_hour_info"] = {
+        "value": float(peak_hour_data["mean"]["value"]),
+        "hour": int(peak_hour_data["mean"]["hour"]),
     }
-    result_df.attrs['p90_hour_info'] = {
-        'value': float(peak_hour_data['90_pct']['value']),
-        'hour': int(peak_hour_data['90_pct']['hour'])
+    result_df.attrs["p90_hour_info"] = {
+        "value": float(peak_hour_data["90_pct"]["value"]),
+        "hour": int(peak_hour_data["90_pct"]["hour"]),
     }
 
     return result_df
 
 
 def get_min_max_from_aggregated_stats(
-    aggregated_stats_df: pd.DataFrame
-) -> Dict[str, Dict[str, float]]:
+    aggregated_stats_df: pd.DataFrame,
+) -> dict[str, dict[str, float]]:
     """
     Вычисляет минимумы и максимумы для строк:
     'Интенсивность в итоговый пик-час (ср.знач.)' и
@@ -275,10 +289,7 @@ def get_min_max_from_aggregated_stats(
     if aggregated_stats_df.empty:
         raise ValueError("aggregated_stats_df пустой")
 
-    required_rows = [
-        'Интенсивность в итоговый пик-час (ср.знач.)',
-        'Интенсивность в итоговый пик-час (90 персентиль)'
-    ]
+    required_rows = [METRIC_MEAN_HOUR, METRIC_P90_HOUR]
     missing_rows = [row for row in required_rows if row not in aggregated_stats_df.index]
     if missing_rows:
         raise ValueError(f"В aggregated_stats_df не найдены строки: {missing_rows}")
@@ -291,14 +302,11 @@ def get_min_max_from_aggregated_stats(
         non_zero_data = row_data[row_data != 0]
         if non_zero_data.empty:
             # Если все значения равны нулю, возвращаем 0 для min и max
-            result[row] = {
-                'min': 0.0,
-                'max': 0.0
-            }
+            result[row] = {"min": 0.0, "max": 0.0}
         else:
             result[row] = {
-                'min': float(non_zero_data.min()),
-                'max': float(non_zero_data.max())
+                "min": float(non_zero_data.min()),
+                "max": float(non_zero_data.max()),
             }
 
     return result
@@ -308,8 +316,8 @@ def get_days_with_peak_hour_outside_range(
     aggregated_stats_df: pd.DataFrame,
     min_value: float,
     max_value: float,
-    metric_name: str = "Интенсивность в итоговый пик-час (ср.знач.)"
-) -> List[str]:
+    metric_name: str = METRIC_MEAN_HOUR,
+) -> list[str]:
     """
     Возвращает список дней (колонок с датами), значение указанной метрики которых
     не попадает в указанный диапазон. Границы диапазона не входят в допустимые значения,
@@ -344,37 +352,41 @@ def get_days_with_peak_hour_outside_range(
     # Валидация
     if aggregated_stats_df.empty:
         raise ValueError("aggregated_stats_df пустой")
-    
+
     if min_value > max_value:
-        raise ValueError(f"min_value ({min_value}) не может быть больше max_value ({max_value})")
-    
+        raise ValueError(
+            f"min_value ({min_value}) не может быть больше max_value ({max_value})"
+        )
+
     if metric_name not in aggregated_stats_df.index:
         raise ValueError(f"В aggregated_stats_df отсутствует строка '{metric_name}'")
-    
+
     # Определяем колонки с датами (исключаем статистические колонки)
-    stat_cols = ['Ср.знач', '90%']
-    date_columns = [col for col in aggregated_stats_df.columns if col not in stat_cols]
-    
+    stat_cols = ["Ср.знач", "90%"]
+    date_columns = [
+        col for col in aggregated_stats_df.columns if col not in stat_cols
+    ]
+
     # Получаем значения для указанной метрики только для колонок с датами
     peak_hour_series = aggregated_stats_df.loc[metric_name, date_columns]
-    
+
     # Преобразуем в float (на случай, если тип другой)
     peak_hour_series = peak_hour_series.astype(float)
-    
+
     # Находим колонки, где значение вне диапазона (включая границы)
-    outside_range = peak_hour_series[(peak_hour_series <= min_value) | (peak_hour_series >= max_value)]
-    
+    outside_range = peak_hour_series[
+        (peak_hour_series <= min_value) | (peak_hour_series >= max_value)
+    ]
+
     return outside_range.index.tolist()
 
-
-# -- Определение пик-часа
 
 def aggregate_by_hour_and_operation(
     df: pd.DataFrame,
     hour_column: str = "HOUR",
     operation_column: str = "OPERATION_CODE",
     value_column: str = "OPERATION_COUNT",
-    aggregation: str = "mean"
+    aggregation: str = "mean",
 ) -> pd.DataFrame:
     """
     Создает сводную таблицу по часам (HOUR) и кодам операций (OPERATION_CODE)
@@ -415,8 +427,10 @@ def aggregate_by_hour_and_operation(
     # Валидация параметра aggregation
     valid_aggregations = ["mean", "p90"]
     if aggregation not in valid_aggregations:
-        raise ValueError(f"Недопустимый метод агрегации: '{aggregation}'. "
-                         f"Допустимые значения: {valid_aggregations}")
+        raise ValueError(
+            f"Недопустимый метод агрегации: '{aggregation}'. "
+            f"Допустимые значения: {valid_aggregations}"
+        )
     # Проверка на пустой DataFrame
     if df.empty:
         raise ValueError("DataFrame пустой")
@@ -438,11 +452,15 @@ def aggregate_by_hour_and_operation(
 
     # Определяем функцию агрегации в зависимости от параметра aggregation
     if aggregation == "mean":
-        agg_func = 'mean'
+        agg_func = "mean"
     elif aggregation == "p90":
-        # Для 90-го перцентиля используем лямбда-функцию
-        agg_func = lambda x: x.quantile(0.9)
-    
+
+        def _p90_agg(x):
+            """Агрегация по 90-му перцентилю."""
+            return x.quantile(0.9)
+
+        agg_func = _p90_agg
+
     # Создаем pivot таблицу: строки - часы, колонки - коды операций
     pivot = pd.pivot_table(
         df,
@@ -450,7 +468,7 @@ def aggregate_by_hour_and_operation(
         index=hour_column,
         columns=operation_column,
         aggfunc=agg_func,
-        fill_value=0
+        fill_value=0,
     )
 
     # Убедимся, что все часы от 0 до 23 присутствуют в индексе

@@ -1,7 +1,5 @@
-import streamlit as st
-
 import pandas as pd
-import numpy as np
+import streamlit as st
 
 # Создаем пример данных
 data = pd.DataFrame({
@@ -15,16 +13,16 @@ def create_data_bars(series, max_value=None):
     """Создает HTML с псевдо-гистограммами"""
     if max_value is None:
         max_value = series.max()
-    
+
     bars = []
     for val in series:
         width = int((val / max_value) * 100)
         # Компактный HTML без лишних пробелов и переносов строк
         bar = ('<div style="display: flex; align-items: center;">'
-               '<div style="width: 50px; text-align: right;">{value:,.0f}</div>'
+               f'<div style="width: 50px; text-align: right;">{val:,.0f}</div>'
                '<div style="flex-grow: 1; margin-left: 10px;">'
-               '<div style="background-color: #4CAF50; width: {width}%; height: 20px; border-radius: 3px;"></div>'
-               '</div></div>').format(value=val, width=width)
+               f'<div style="background-color: #4CAF50; width: {width}%; height: 20px; border-radius: 3px;"></div>'
+               '</div></div>')
         bars.append(bar)
     return bars
 

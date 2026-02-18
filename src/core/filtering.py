@@ -1,5 +1,10 @@
+"""
+Фильтрация данных: удаление выходных, операций, дней.
+"""
+
+
 import pandas as pd
-from typing import List, Union
+
 
 def remove_weekends(df: pd.DataFrame, date_column: str = "DATE") -> pd.DataFrame:
     """
@@ -30,8 +35,8 @@ def remove_weekends(df: pd.DataFrame, date_column: str = "DATE") -> pd.DataFrame
 
 def remove_operation_codes(
     df: pd.DataFrame,
-    operation_codes: List[Union[str, int]],
-    code_column: str = "OPERATION_CODE"
+    operation_codes: list[str | int],
+    code_column: str = "OPERATION_CODE",
 ) -> pd.DataFrame:
     """
     Удаляет строки из DataFrame, где OPERATION_CODE содержится в переданном списке.
@@ -63,7 +68,6 @@ def remove_operation_codes(
         raise ValueError("Список кодов операций для удаления не может быть пустым")
 
     # Создаем маску для строк, которые НЕ содержат указанные коды
-    # ~ инвертирует маску, чтобы оставить только строки с кодами, которых нет в списке
     mask = ~df[code_column].isin(operation_codes)
 
     return df[mask].copy()
@@ -71,8 +75,8 @@ def remove_operation_codes(
 
 def remove_days(
     df: pd.DataFrame,
-    days_to_remove: List[Union[str, pd.Timestamp]],
-    date_column: str = "DATE"
+    days_to_remove: list[str | pd.Timestamp],
+    date_column: str = "DATE",
 ) -> pd.DataFrame:
     """
     Удаляет строки из DataFrame, где дата в указанной колонке содержится в переданном списке.

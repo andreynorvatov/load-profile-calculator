@@ -10,8 +10,8 @@
 """
 
 import random
-from datetime import datetime, timedelta
-from typing import List, Tuple, Dict
+from datetime import datetime
+from datetime import timedelta
 
 
 def format_date(date: datetime) -> str:
@@ -19,12 +19,12 @@ def format_date(date: datetime) -> str:
     return date.strftime("%d.%m.%Y")
 
 
-def normalize_distribution(dist: Dict[int, float]) -> Dict[int, float]:
+def normalize_distribution(dist: dict[int, float]) -> dict[int, float]:
     """Нормализует распределение, чтобы сумма процентов = 1."""
     total = sum(dist.values())
     if total == 0:
         n = len(dist)
-        return {k: 1.0 / n for k in dist}
+        return dict.fromkeys(dist, 1.0 / n)
     return {k: v / total for k, v in dist.items()}
 
 
@@ -33,12 +33,12 @@ def generate_stats(
     end_date: datetime,
     min_calls_per_day: int,
     max_calls_per_day: int,
-    hour_distribution: Dict[int, float],
-    endpoint_weights: Dict[str, float],
-) -> List[Tuple[str, int, str, int]]:
+    hour_distribution: dict[int, float],
+    endpoint_weights: dict[str, float],
+) -> list[tuple[str, int, str, int]]:
     """
     Генерирует статистику вызовов API.
-    
+
     Returns:
         Список кортежей (OPERATION_CODE, OPERATION_COUNT, DATE, HOUR)
     """
@@ -62,10 +62,9 @@ def generate_stats(
     results = []
 
     for date in date_list:
-        weekday = date.weekday()
         day_total = day_calls_map[date]
 
-        hour_calls: Dict[int, int] = {}
+        hour_calls: dict[int, int] = {}
         remaining = day_total
 
         for hour in range(24):
@@ -84,7 +83,7 @@ def generate_stats(
             if total_in_hour <= 0:
                 continue
 
-            endpoint_calls: Dict[str, int] = {}
+            endpoint_calls: dict[str, int] = {}
             remaining_ep = total_in_hour
 
             for i, endpoint in enumerate(endpoints):
@@ -103,11 +102,7 @@ def generate_stats(
     return results
 
 
-
-
-
 # ============ КОНФИГУРАЦИЯ ============
-
 
 # Диапазон дат для генерации
 START_DATE = datetime(2026, 1, 1)
@@ -118,7 +113,6 @@ MIN_TOTAL_CALLS_PER_DAY = 350_000
 MAX_TOTAL_CALLS_PER_DAY = 800_000
 
 # Распределение по дням недели (0=понедельник, 6=воскресенье)
-# Сумма должна быть 100 (или любое другое число, нормализуется)
 WEEKDAY_DISTRIBUTION = {
     0: 15,  # понедельник
     1: 15,  # вторник
@@ -126,24 +120,43 @@ WEEKDAY_DISTRIBUTION = {
     3: 15,  # четверг
     4: 15,  # пятница
     5: 15,  # суббота
-    6: 10   # воскресенье
+    6: 10,  # воскресенье
 }
 
-# Процент вариации количества вызовов между днями (0.0 = нет вариации, 0.1 = ±10%)
+# Процент вариации количества вызовов между днями
 DAY_VARIATION_PERCENT = 0.90
 
-
 # Распределение по часам (0-23)
-# Сумма должна быть 100 (или любое другое число, нормализуется)
 HOUR_DISTRIBUTION = {
-    0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 2, 7: 5, 8: 8,
-    9: 10, 10: 10, 11: 10, 12: 8, 13: 8, 14: 8, 15: 8, 16: 7, 17: 6,
-    18: 4, 19: 3, 20: 2, 21: 1, 22: 1, 23: 1
+    0: 1,
+    1: 1,
+    2: 1,
+    3: 1,
+    4: 1,
+    5: 1,
+    6: 2,
+    7: 5,
+    8: 8,
+    9: 10,
+    10: 10,
+    11: 10,
+    12: 8,
+    13: 8,
+    14: 8,
+    15: 8,
+    16: 7,
+    17: 6,
+    18: 4,
+    19: 3,
+    20: 2,
+    21: 1,
+    22: 1,
+    23: 1,
 }
 
 # Веса эндпоинтов (чем больше, тем чаще)
 ENDPOINT_WEIGHTS = {
-    # ========== КАТАЛОГ И ТОВАРЫ (Самые высокие веса 40-70) ==========
+    # КАТАЛОГ И ТОВАРЫ
     "/api/v1/products": 55,
     "/api/v1/products/popular": 48,
     "/api/v1/products/new": 45,
@@ -156,8 +169,7 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/products/{id}/availability": 30,
     "/api/v1/products/compare": 25,
     "/api/v1/products/quick-view": 44,
-    
-    # ========== КАТЕГОРИИ (20-45) ==========
+    # КАТЕГОРИИ
     "/api/v1/categories": 35,
     "/api/v1/categories/tree": 28,
     "/api/v1/categories/{id}": 45,
@@ -166,8 +178,7 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/categories/{id}/filters": 25,
     "/api/v1/categories/featured": 22,
     "/api/v1/categories/popular": 20,
-    
-    # ========== ПОИСК И ФИЛЬТРАЦИЯ (30-65) ==========
+    # ПОИСК И ФИЛЬТРАЦИЯ
     "/api/v1/search": 65,
     "/api/v1/search/suggestions": 50,
     "/api/v1/search/history": 18,
@@ -176,16 +187,14 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/filters/values": 28,
     "/api/v1/filters/categories": 26,
     "/api/v1/sorting/options": 22,
-    
-    # ========== БРЕНДЫ (15-30) ==========
+    # БРЕНДЫ
     "/api/v1/brands": 30,
     "/api/v1/brands/{id}": 28,
     "/api/v1/brands/{id}/products": 32,
     "/api/v1/brands/popular": 22,
     "/api/v1/brands/featured": 18,
     "/api/v1/brands/alphabetical": 15,
-    
-    # ========== ПОЛЬЗОВАТЕЛИ И ПРОФИЛЬ (15-35) ==========
+    # ПОЛЬЗОВАТЕЛИ И ПРОФИЛЬ
     "/api/v1/users/profile": 35,
     "/api/v1/users/{id}": 30,
     "/api/v1/users/{id}/orders": 27,
@@ -198,8 +207,7 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/users/{id}/wishlist": 25,
     "/api/v1/users/bonuses": 14,
     "/api/v1/users/loyalty": 13,
-    
-    # ========== ЗАКАЗЫ (25-45) ==========
+    # ЗАКАЗЫ
     "/api/v1/orders": 42,
     "/api/v1/orders/current": 38,
     "/api/v1/orders/history": 30,
@@ -211,8 +219,7 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/orders/{id}/invoice": 18,
     "/api/v1/orders/repeat": 25,
     "/api/v1/orders/quick-order": 28,
-    
-    # ========== КОРЗИНА (20-40) ==========
+    # КОРЗИНА
     "/api/v1/cart": 35,
     "/api/v1/cart/items": 40,
     "/api/v1/cart/items/{id}": 38,
@@ -223,8 +230,7 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/cart/clear": 20,
     "/api/v1/cart/save": 22,
     "/api/v1/cart/load": 24,
-    
-    # ========== ПЛАТЕЖИ (15-30) ==========
+    # ПЛАТЕЖИ
     "/api/v1/payments": 30,
     "/api/v1/payments/methods": 25,
     "/api/v1/payments/process": 28,
@@ -233,8 +239,7 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/payments/refund": 12,
     "/api/v1/payments/history": 20,
     "/api/v1/payments/calculate": 22,
-    
-    # ========== ДОСТАВКА (15-28) ==========
+    # ДОСТАВКА
     "/api/v1/delivery": 28,
     "/api/v1/delivery/methods": 25,
     "/api/v1/delivery/calculate": 27,
@@ -242,8 +247,7 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/delivery/points": 20,
     "/api/v1/delivery/cities": 18,
     "/api/v1/delivery/addresses/validate": 15,
-    
-    # ========== ОТЗЫВЫ И РЕЙТИНГИ (20-35) ==========
+    # ОТЗЫВЫ И РЕЙТИНГИ
     "/api/v1/reviews": 32,
     "/api/v1/reviews/{id}": 28,
     "/api/v1/reviews/product/{productId}": 35,
@@ -253,8 +257,7 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/ratings": 30,
     "/api/v1/ratings/product/{productId}": 33,
     "/api/v1/ratings/summary": 26,
-    
-    # ========== АВТОРИЗАЦИЯ (5-20) ==========
+    # АВТОРИЗАЦИЯ
     "/api/v1/auth/login": 20,
     "/api/v1/auth/register": 18,
     "/api/v1/auth/logout": 5,
@@ -265,8 +268,7 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/auth/email-confirm": 7,
     "/api/v1/auth/social/{provider}": 14,
     "/api/v1/auth/2fa": 6,
-    
-    # ========== ПРОМО И АКЦИИ (10-25) ==========
+    # ПРОМО И АКЦИИ
     "/api/v1/promos": 22,
     "/api/v1/promos/validate": 25,
     "/api/v1/promos/active": 20,
@@ -276,16 +278,14 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/sales/upcoming": 15,
     "/api/v1/banners": 18,
     "/api/v1/banners/active": 16,
-    
-    # ========== УВЕДОМЛЕНИЯ (8-20) ==========
+    # УВЕДОМЛЕНИЯ
     "/api/v1/notifications": 20,
     "/api/v1/notifications/{id}": 16,
     "/api/v1/notifications/unread": 18,
     "/api/v1/notifications/settings": 12,
     "/api/v1/notifications/subscribe": 10,
     "/api/v1/notifications/unsubscribe": 8,
-    
-    # ========== КОНТЕНТ И СТРАНИЦЫ (12-25) ==========
+    # КОНТЕНТ И СТРАНИЦЫ
     "/api/v1/pages": 22,
     "/api/v1/pages/{slug}": 25,
     "/api/v1/pages/home": 20,
@@ -296,15 +296,13 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/blog/latest": 15,
     "/api/v1/faq": 13,
     "/api/v1/faq/categories": 12,
-    
-    # ========== ПОДПИСКИ (8-18) ==========
+    # ПОДПИСКИ
     "/api/v1/subscribe": 18,
     "/api/v1/subscribe/confirm": 12,
     "/api/v1/subscribe/unsubscribe": 10,
     "/api/v1/newsletter": 15,
     "/api/v1/newsletter/history": 8,
-    
-    # ========== АДМИНИСТРАТИВНЫЕ (3-15) ==========
+    # АДМИНИСТРАТИВНЫЕ
     "/api/v1/admin/dashboard": 10,
     "/api/v1/admin/stats": 12,
     "/api/v1/admin/stats/sales": 15,
@@ -320,23 +318,20 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/admin/reports/generate": 5,
     "/api/v1/admin/settings": 4,
     "/api/v1/admin/logs": 3,
-    
-    # ========== ФАЙЛЫ И ЗАГРУЗКИ (5-15) ==========
+    # ФАЙЛЫ И ЗАГРУЗКИ
     "/api/v1/files/upload": 15,
     "/api/v1/files/{id}": 12,
     "/api/v1/files/images": 10,
     "/api/v1/files/documents": 8,
     "/api/v1/files/export": 7,
     "/api/v1/files/import": 5,
-    
-    # ========== ИНТЕГРАЦИИ (4-12) ==========
+    # ИНТЕГРАЦИИ
     "/api/v1/integrations/crm": 6,
     "/api/v1/integrations/analytics": 8,
     "/api/v1/integrations/cdn": 10,
     "/api/v1/integrations/webhook": 12,
     "/api/v1/integrations/webhook/{id}": 9,
-    
-    # ========== СИСТЕМНЫЕ (3-10) ==========
+    # СИСТЕМНЫЕ
     "/api/v1/system/health": 8,
     "/api/v1/system/status": 10,
     "/api/v1/system/metrics": 6,
@@ -344,8 +339,7 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/system/cache": 5,
     "/api/v1/system/queue": 3,
     "/api/v1/system/version": 7,
-    
-    # ========== ИЗБРАННОЕ И СПИСКИ (15-25) ==========
+    # ИЗБРАННОЕ И СПИСКИ
     "/api/v1/favorites": 25,
     "/api/v1/favorites/add": 22,
     "/api/v1/favorites/remove": 20,
@@ -353,15 +347,13 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/lists": 15,
     "/api/v1/lists/{id}": 17,
     "/api/v1/lists/create": 16,
-    
-    # ========== СРАВНЕНИЕ (15-25) ==========
+    # СРАВНЕНИЕ
     "/api/v1/compare": 22,
     "/api/v1/compare/add": 20,
     "/api/v1/compare/remove": 18,
     "/api/v1/compare/clear": 15,
     "/api/v1/compare/products": 25,
-    
-    # ========== КОНТАКТЫ И ПОДДЕРЖКА (8-18) ==========
+    # КОНТАКТЫ И ПОДДЕРЖКА
     "/api/v1/support/tickets": 15,
     "/api/v1/support/tickets/{id}": 13,
     "/api/v1/support/chat": 18,
@@ -369,28 +361,25 @@ ENDPOINT_WEIGHTS = {
     "/api/v1/contacts": 14,
     "/api/v1/contacts/send": 12,
     "/api/v1/feedback": 10,
-    
-    # ========== ГЕО-ДАННЫЕ (12-22) ==========
+    # ГЕО-ДАННЫЕ
     "/api/v1/locations/countries": 22,
     "/api/v1/locations/cities": 20,
     "/api/v1/locations/regions": 18,
     "/api/v1/locations/streets": 15,
     "/api/v1/locations/coordinates": 12,
-    
-    # ========== ВАЛЮТЫ И ЦЕНЫ (15-25) ==========
+    # ВАЛЮТЫ И ЦЕНЫ
     "/api/v1/currency": 22,
     "/api/v1/currency/convert": 25,
     "/api/v1/currency/rates": 20,
     "/api/v1/prices/convert": 23,
     "/api/v1/prices/history/{productId}": 15,
-    
-    # ========== СКИДКИ (12-20) ==========
+    # СКИДКИ
     "/api/v1/discounts": 18,
     "/api/v1/discounts/active": 20,
     "/api/v1/discounts/for-product/{productId}": 16,
     "/api/v1/discounts/calculate": 15,
     "/api/v1/coupons": 14,
-    "/api/v1/coupons/validate": 12
+    "/api/v1/coupons/validate": 12,
 }
 
 # Выходной файл
@@ -406,10 +395,10 @@ def main():
         min_calls_per_day=MIN_TOTAL_CALLS_PER_DAY,
         max_calls_per_day=MAX_TOTAL_CALLS_PER_DAY,
         hour_distribution=HOUR_DISTRIBUTION,
-        endpoint_weights=ENDPOINT_WEIGHTS
+        endpoint_weights=ENDPOINT_WEIGHTS,
     )
 
-    with open(OUTPUT_FILE, 'w', encoding='utf-8') as f:
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write("OPERATION_CODE,OPERATION_COUNT,DATE,HOUR\n")
         for op_code, count, date, hour in results:
             f.write(f"{op_code},{count},{date},{hour}\n")

@@ -52,7 +52,7 @@ if st.sidebar.button("Очистить данные", icon=":material/scan_delet
     st.rerun()  # Перезапуск для обновления интерфейса
 
 
-        
+
 # Словарь с группами страниц
 page_dict = {
     "Расчет профиля НТ": load_testing_profile_calculation_group,

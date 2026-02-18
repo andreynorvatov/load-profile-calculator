@@ -10,7 +10,38 @@ wheels/
 .venv
 .qwen
 
-
+# Artifacts and data (keep .gitkeep)
 artifacts/*
+!artifacts/.gitkeep
 data/*
+!data/.gitkeep
 doc/*
+!doc/.gitkeep
+
+# Environment variables
+.env
+.env.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
