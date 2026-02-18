@@ -387,6 +387,8 @@ def aggregate_by_hour_and_operation(
     operation_column: str = "OPERATION_CODE",
     value_column: str = "OPERATION_COUNT",
     aggregation: str = "mean",
+    exclude_dates: list[pd.Timestamp | str] | None = None,
+    date_column: str = "DATE",
 ) -> pd.DataFrame:
     """
     Создает сводную таблицу по часам (HOUR) и кодам операций (OPERATION_CODE)
@@ -400,6 +402,10 @@ def aggregate_by_hour_and_operation(
         aggregation: Метод агрегации. Допустимые значения:
                      - 'mean': среднее значение (по умолчанию)
                      - 'p90': 90-й перцентиль
+        exclude_dates: Список дат для исключения из агрегации (по умолчанию None).
+                       Даты могут быть в формате pd.Timestamp или строки 'YYYY-MM-DD'.
+        date_column: Название колонки с датами (по умолчанию 'DATE').
+                     Используется только если указан exclude_dates.
 
     Returns:
         Pivot DataFrame где строки - часы (0-23), колонки - OPERATION_CODE,
@@ -449,6 +455,21 @@ def aggregate_by_hour_and_operation(
     # Проверка типа данных для колонки со значениями
     if not pd.api.types.is_numeric_dtype(df[value_column]):
         raise TypeError(f"Колонка '{value_column}' должна иметь числовой тип")
+
+    # Фильтрация дат, если указан exclude_dates
+    if exclude_dates:
+        df = df.copy()
+        # Преобразуем даты к строковому формату для сравнения
+        exclude_dates_str = [
+            pd.Timestamp(d).strftime("%Y-%m-%d") if not isinstance(d, str) else d
+            for d in exclude_dates
+        ]
+        # Преобразуем колонку с датами в строки для фильтрации
+        df["_date_str"] = df[date_column].apply(
+            lambda x: pd.Timestamp(x).strftime("%Y-%m-%d")
+        )
+        df = df[~df["_date_str"].isin(exclude_dates_str)]
+        df = df.drop(columns=["_date_str"])
 
     # Определяем функцию агрегации в зависимости от параметра aggregation
     if aggregation == "mean":
