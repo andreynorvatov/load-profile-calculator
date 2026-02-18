@@ -28,6 +28,10 @@ def _render_charts(pivot_df: pd.DataFrame):
     top_3_ops = sorted_operations.head(3).index.tolist()
     top_1_op = sorted_operations.head(1).index.tolist()
 
+    # Находим пиковые часы для топ операций
+    top_3_peak_hours = {op: pivot_df[op].idxmax() for op in top_3_ops}
+    top_1_peak_hour = pivot_df[top_1_op[0]].idxmax()
+
     # Вкладка для разных типов графиков
     tab1, tab2, tab3 = st.tabs(["Профиль по часам", "Тепловая карта", "Пиковые значения"])
 
@@ -73,6 +77,13 @@ def _render_charts(pivot_df: pd.DataFrame):
                 name=op,
                 line={"width": 2, "color": colors[i]},
             ))
+        # Добавляем вертикальные линии пиковых часов для топ-3 операций
+        for i, op in enumerate(top_3_ops):
+            peak_hour = top_3_peak_hours[op]
+            fig_top3.add_vline(
+                x=peak_hour,
+                line={"width": 2, "color": colors[i], "dash": "dash"},
+            )
         fig_top3.update_layout(
             xaxis_title="Час",
             yaxis_title="Интенсивность",
@@ -104,6 +115,11 @@ def _render_charts(pivot_df: pd.DataFrame):
             name=top_1_op[0],
             line={"width": 2, "color": "#d62728"},
         ))
+        # Добавляем вертикальную линию пикового часа для топ-1 операции
+        fig_top1.add_vline(
+            x=top_1_peak_hour,
+            line={"width": 2, "color": "#d62728", "dash": "dash"},
+        )
         fig_top1.update_layout(
             xaxis_title="Час",
             yaxis_title="Интенсивность",

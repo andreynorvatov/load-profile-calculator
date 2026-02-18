@@ -19,6 +19,12 @@ peak_hour_definition_page = st.Page(
     icon=":material/stacked_line_chart:",
 )
 
+choice_of_operations_page = st.Page(
+    "pages/choice_of_operations.py",
+    title="Выбор операций",
+    icon=":material/playlist_add_check:",
+)
+
 info_page = st.Page(
     "pages/info.py",
     title="Инфо",
@@ -38,7 +44,8 @@ st.set_page_config(
 load_testing_profile_calculation_group = [
     data_upload_page,
     choice_of_days_page,
-    peak_hour_definition_page
+    peak_hour_definition_page,
+    choice_of_operations_page,
 ]
 
 support_group = [
