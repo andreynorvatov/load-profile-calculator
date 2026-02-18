@@ -2,25 +2,137 @@
 Страница загрузки и фильтрации данных.
 """
 
+from __future__ import annotations
+
+import random
+
 import pandas as pd
 import streamlit as st
 
+from src.config import REQUIRED_COLUMNS
 from src.core.filtering import remove_days
 from src.core.filtering import remove_operation_codes
 from src.core.filtering import remove_weekends
 from src.core.reader import read_uploaded_file
 
 
-def main():
-    # ========== Инициализация session state для хранения данных ==========
-    st.session_state.setdefault("ROW_DATAFRAME", None)  # Оригинальные данные (до фильтрации)
-    st.session_state.setdefault("ROW_DATA_FILENAME", "")
-    st.session_state.setdefault("FILTERED_DATAFRAME", None)  # Данные после применения фильтров (текущие)
-    st.session_state.setdefault("REMOVE_WEEKENDS_ENABLED", False)
-    st.session_state.setdefault("REMOVED_OPERATION_CODES", [])
-    st.session_state.setdefault("REMOVED_DAYS", [])
+def _init_session_state() -> None:
+    """Инициализация session state значениями по умолчанию."""
+    defaults = {
+        "ROW_DATAFRAME": None,
+        "ROW_DATA_FILENAME": "",
+        "FILTERED_DATAFRAME": None,
+        "REMOVE_WEEKENDS_ENABLED": False,
+        "REMOVED_OPERATION_CODES": [],
+        "REMOVED_DAYS": [],
+        "UNIQUE_OPERATION_CODES": None,
+        "UNIQUE_DATES": None,
+    }
+    for key, value in defaults.items():
+        st.session_state.setdefault(key, value)
 
-    # ========== ЗАГРУЗКА ДАННЫХ (в основной области) ==========
+
+def _generate_sample_data(n_rows: int = 1000) -> pd.DataFrame:
+    """
+    Генерация тестовых данных.
+
+    Args:
+        n_rows: Количество строк для генерации
+
+    Returns:
+        DataFrame с тестовыми данными
+    """
+    dates = pd.date_range(
+        start="2026-01-01", periods=60, freq="D"
+    )
+    operation_codes = [f"OP_{i:03d}" for i in range(1, 21)]
+    hours = list(range(24))
+
+    data = {
+        "DATE": [
+            dates[i] for i in random.choices(range(len(dates)), k=n_rows)
+        ],
+        "HOUR": [random.choice(hours) for _ in range(n_rows)],
+        "OPERATION_CODE": [
+            random.choice(operation_codes) for _ in range(n_rows)
+        ],
+        "OPERATION_COUNT": [
+            random.randint(1, 500) for _ in range(n_rows)
+        ],
+    }
+
+    df = pd.DataFrame(data)
+    df = df[REQUIRED_COLUMNS]
+    return df
+
+
+def _get_unique_operation_codes(df: pd.DataFrame) -> list[str]:
+    """Получение отсортированного списка уникальных кодов операций."""
+    if "OPERATION_CODE" not in df.columns:
+        return []
+    return sorted(df["OPERATION_CODE"].dropna().unique().tolist())
+
+
+def _get_unique_dates(df: pd.DataFrame) -> list[str]:
+    """Получение отсортированного списка уникальных дат в формате YYYY-MM-DD."""
+    if "DATE" not in df.columns:
+        return []
+    unique_dates = df["DATE"].dropna().dt.date.unique()
+    return sorted([d.strftime("%Y-%m-%d") for d in unique_dates])
+
+
+def _validate_multiselect_state(
+    widget_key: str, valid_options: list
+) -> None:
+    """
+    Очистка состояния виджета multiselect от невалидных значений.
+
+    Args:
+        widget_key: Ключ виджета в session state
+        valid_options: Список валидных значений
+    """
+    if widget_key not in st.session_state:
+        return
+
+    current_val = st.session_state[widget_key]
+    if isinstance(current_val, list):
+        valid_val = [v for v in current_val if v in valid_options]
+        if valid_val != current_val:
+            st.session_state[widget_key] = valid_val
+
+
+def _apply_filters(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Применение всех активных фильтров к DataFrame.
+
+    Args:
+        df: Исходный DataFrame
+
+    Returns:
+        Отфильтрованный DataFrame
+    """
+    result = df
+    filters_applied = []
+
+    if st.session_state.REMOVE_WEEKENDS_ENABLED:
+        result = remove_weekends(result)
+        filters_applied.append("weekends")
+
+    if st.session_state.REMOVED_OPERATION_CODES:
+        result = remove_operation_codes(
+            result, st.session_state.REMOVED_OPERATION_CODES
+        )
+        filters_applied.append("operation_codes")
+
+    if st.session_state.REMOVED_DAYS:
+        result = remove_days(result, st.session_state.REMOVED_DAYS)
+        filters_applied.append("days")
+
+    return result
+
+
+def _render_upload_section() -> None:
+    """Отображение секции загрузки данных."""
     col1, col2 = st.columns([2, 1])
 
     with col1:
@@ -32,228 +144,199 @@ def main():
 
     with col2:
         st.markdown("**Или используйте тестовые данные:**")
-        use_sample = st.button("Загрузить тестовые данные", type="secondary", key="agg_sample")
+        if st.button(
+            "Загрузить тестовые данные", type="secondary", key="agg_sample"
+        ):
+            _handle_sample_data()
 
-    # Обработка загрузки файла (только при смене файла)
     if uploaded_file is not None:
-        # Проверяем, загружен ли новый файл (сравниваем с ROW_DATA_FILENAME)
-        if uploaded_file.name != st.session_state.ROW_DATA_FILENAME:
-            try:
-                # Загружаем данные в ROW_DATAFRAME (оригинальные)
-                (
-                    st.session_state.ROW_DATAFRAME,
-                    st.session_state.ROW_DATA_FILENAME,
-                ) = read_uploaded_file(uploaded_file)
-                # Копируем в FILTERED_DATAFRAME (текущие, пока без фильтров)
-                st.session_state.FILTERED_DATAFRAME = (
-                    st.session_state.ROW_DATAFRAME.copy()
-                )
-                # Сбрасываем фильтры
-                st.session_state.REMOVE_WEEKENDS_ENABLED = False
-                st.session_state.REMOVED_OPERATION_CODES = []
-                st.session_state.REMOVED_DAYS = []
-            except Exception as e:
-                st.error(f"Ошибка при загрузке данных: {e}")
-                return
+        _handle_file_upload(uploaded_file)
 
-    elif use_sample and st.session_state.ROW_DATAFRAME is None:
-        # Если нет загруженного файла и нажата кнопка тестовых данных
-        with st.spinner("Генерация тестовых данных..."):
-            st.warning("Todo Сделать генерацию фейковых данных")
-            st.session_state.ROW_DATA_FILENAME = "Тестовые данные"
-        # Копируем загруженные данные в FILTERED_DATAFRAME (текущие)
-        st.session_state.FILTERED_DATAFRAME = st.session_state.ROW_DATAFRAME.copy()
-        # Сбрасываем фильтры
-        st.session_state.REMOVE_WEEKENDS_ENABLED = False
-        st.session_state.REMOVED_OPERATION_CODES = []
-        st.session_state.REMOVED_DAYS = []
 
-    # ========== SIDEBAR С ФИЛЬТРАМИ (только если данные загружены) ==========
+def _handle_file_upload(uploaded_file) -> None:
+    """
+    Обработка загрузки файла.
+
+    Args:
+        uploaded_file: Загруженный файл
+    """
+    if uploaded_file.name == st.session_state.ROW_DATA_FILENAME:
+        return
+
+    try:
+        st.session_state.ROW_DATAFRAME, st.session_state.ROW_DATA_FILENAME = (
+            read_uploaded_file(uploaded_file)
+        )
+        st.session_state.FILTERED_DATAFRAME = st.session_state.ROW_DATAFRAME
+        _reset_filters()
+        st.session_state.UNIQUE_OPERATION_CODES = None
+        st.session_state.UNIQUE_DATES = None
+    except Exception as e:
+        st.error(f"Ошибка при загрузке данных: {e}")
+
+
+def _handle_sample_data() -> None:
+    """Обработка кнопки загрузки тестовых данных."""
     if st.session_state.ROW_DATAFRAME is not None:
-        st.sidebar.subheader(":material/instant_mix: Фильтрация данных")
+        return
 
-        # Чекбокс для удаления выходных дней
-        remove_weekends_checkbox = st.sidebar.checkbox(
-            "Удалить выходные дни",
-            value=st.session_state.REMOVE_WEEKENDS_ENABLED,
-            key="remove_weekends_cb",
+    with st.spinner("Генерация тестовых данных..."):
+        st.session_state.ROW_DATAFRAME = _generate_sample_data()
+        st.session_state.ROW_DATA_FILENAME = "Тестовые данные"
+        st.session_state.FILTERED_DATAFRAME = st.session_state.ROW_DATAFRAME
+        _reset_filters()
+        st.session_state.UNIQUE_OPERATION_CODES = None
+        st.session_state.UNIQUE_DATES = None
+        st.rerun()
+
+
+def _reset_filters() -> None:
+    """Сброс всех фильтров к значениям по умолчанию."""
+    st.session_state.REMOVE_WEEKENDS_ENABLED = False
+    st.session_state.REMOVED_OPERATION_CODES = []
+    st.session_state.REMOVED_DAYS = []
+
+
+def _render_filters() -> None:
+    """Отображение панели фильтров в sidebar."""
+    st.sidebar.subheader(":material/instant_mix: Фильтрация данных")
+
+    # Фильтр выходных дней
+    st.sidebar.checkbox(
+        "Удалить выходные дни",
+        value=st.session_state.REMOVE_WEEKENDS_ENABLED,
+        key="remove_weekends_cb",
+        on_change=_on_filter_change,
+        kwargs={"filter_type": "weekends"},
+    )
+
+    # Фильтр кодов операций
+    if st.session_state.UNIQUE_OPERATION_CODES is None:
+        st.session_state.UNIQUE_OPERATION_CODES = _get_unique_operation_codes(
+            st.session_state.ROW_DATAFRAME
         )
 
-        # Мультиселект для удаления OPERATION_CODE
-        operation_codes_multiselect = None
-        # Определяем полный набор кодов из ROW_DATAFRAME (оригинальные данные)
-        base_df_for_options = st.session_state.ROW_DATAFRAME
-        if (
-            base_df_for_options is not None
-            and "OPERATION_CODE" in base_df_for_options.columns
-        ):
-            unique_operation_codes = sorted(
-                base_df_for_options["OPERATION_CODE"].dropna().unique().tolist()
-            )
+    unique_ops = st.session_state.UNIQUE_OPERATION_CODES
+    _validate_multiselect_state(
+        "operation_codes_multiselect", unique_ops
+    )
 
-            # Очищаем состояние виджета от невалидных значений
-            widget_key = "operation_codes_multiselect"
-            if widget_key in st.session_state:
-                current_widget_val = st.session_state[widget_key]
-                if isinstance(current_widget_val, list):
-                    valid_val = [
-                        v
-                        for v in current_widget_val
-                        if v in unique_operation_codes
-                    ]
-                    if valid_val != current_widget_val:
-                        st.session_state[widget_key] = valid_val
+    valid_default_codes = [
+        code
+        for code in st.session_state.REMOVED_OPERATION_CODES
+        if code in unique_ops
+    ]
 
-            # Фильтруем REMOVED_OPERATION_CODES
-            valid_default_codes = [
-                code
-                for code in st.session_state.REMOVED_OPERATION_CODES
-                if code in unique_operation_codes
-            ]
-            operation_codes_multiselect = st.sidebar.multiselect(
-                "Удалить коды операций",
-                options=unique_operation_codes,
-                default=valid_default_codes,
-                key=widget_key,
-            )
+    st.sidebar.multiselect(
+        "Удалить коды операций",
+        options=unique_ops,
+        default=valid_default_codes,
+        key="operation_codes_multiselect",
+        on_change=_on_filter_change,
+        kwargs={"filter_type": "operation_codes"},
+    )
 
-        # Мультиселект для удаления дней (дат)
-        days_multiselect = None
-        if base_df_for_options is not None and "DATE" in base_df_for_options.columns:
-            # Получаем уникальные даты из ROW_DATAFRAME
-            unique_dates_series = (
-                base_df_for_options["DATE"].dropna().dt.date.unique()
-            )
-            unique_dates = sorted(
-                [d.strftime("%Y-%m-%d") for d in unique_dates_series]
-            )
+    # Фильтр дней
+    if st.session_state.UNIQUE_DATES is None:
+        st.session_state.UNIQUE_DATES = _get_unique_dates(
+            st.session_state.ROW_DATAFRAME
+        )
 
-            # Очищаем состояние виджета от невалидных значений
-            widget_key_days = "days_multiselect"
-            if widget_key_days in st.session_state:
-                current_widget_val = st.session_state[widget_key_days]
-                if isinstance(current_widget_val, list):
-                    valid_val = [
-                        v for v in current_widget_val if v in unique_dates
-                    ]
-                    if valid_val != current_widget_val:
-                        st.session_state[widget_key_days] = valid_val
+    unique_dates = st.session_state.UNIQUE_DATES
+    _validate_multiselect_state("days_multiselect", unique_dates)
 
-            # Фильтруем REMOVED_DAYS
-            valid_default_days = [
-                d for d in st.session_state.REMOVED_DAYS if d in unique_dates
-            ]
-            days_multiselect = st.sidebar.multiselect(
-                "Удалить дни",
-                options=unique_dates,
-                default=valid_default_days,
-                key=widget_key_days,
-            )
+    valid_default_days = [
+        d for d in st.session_state.REMOVED_DAYS if d in unique_dates
+    ]
 
-        # Функция для применения всех активных фильтров
-        def apply_filters(df):
-            result = df.copy()
-            if st.session_state.REMOVE_WEEKENDS_ENABLED:
-                result = remove_weekends(result)
-            if st.session_state.REMOVED_OPERATION_CODES:
-                result = remove_operation_codes(
-                    result, st.session_state.REMOVED_OPERATION_CODES
-                )
-            if st.session_state.REMOVED_DAYS:
-                result = remove_days(result, st.session_state.REMOVED_DAYS)
-            return result
+    st.sidebar.multiselect(
+        "Удалить дни",
+        options=unique_dates,
+        default=valid_default_days,
+        key="days_multiselect",
+        on_change=_on_filter_change,
+        kwargs={"filter_type": "days"},
+    )
 
-        # Обработка изменений фильтров
-        filters_changed = False
 
-        if (
-            remove_weekends_checkbox
-            != st.session_state.REMOVE_WEEKENDS_ENABLED
-        ):
-            st.session_state.REMOVE_WEEKENDS_ENABLED = remove_weekends_checkbox
-            filters_changed = True
+def _on_filter_change(filter_type: str) -> None:
+    """
+    Обработчик изменений фильтров.
 
-        if (
-            operation_codes_multiselect is not None
-            and operation_codes_multiselect
-            != st.session_state.REMOVED_OPERATION_CODES
-        ):
-            st.session_state.REMOVED_OPERATION_CODES = operation_codes_multiselect
-            filters_changed = True
+    Args:
+        filter_type: Тип изменившегося фильтра
+    """
+    if filter_type == "weekends":
+        st.session_state.REMOVE_WEEKENDS_ENABLED = st.session_state[
+            "remove_weekends_cb"
+        ]
+    elif filter_type == "operation_codes":
+        st.session_state.REMOVED_OPERATION_CODES = st.session_state[
+            "operation_codes_multiselect"
+        ]
+    elif filter_type == "days":
+        st.session_state.REMOVED_DAYS = st.session_state["days_multiselect"]
 
-        if (
-            days_multiselect is not None
-            and days_multiselect != st.session_state.REMOVED_DAYS
-        ):
-            st.session_state.REMOVED_DAYS = days_multiselect
-            filters_changed = True
+    try:
+        st.session_state.FILTERED_DATAFRAME = _apply_filters(
+            st.session_state.ROW_DATAFRAME
+        )
+    except Exception as e:
+        st.error(f"Ошибка при применении фильтров: {e}")
+        _reset_filters()
 
-        if filters_changed and st.session_state.ROW_DATAFRAME is not None:
-            try:
-                # Применяем фильтры к оригинальным данным и сохраняем результат
-                st.session_state.FILTERED_DATAFRAME = apply_filters(
-                    st.session_state.ROW_DATAFRAME
-                )
-                st.rerun()
-            except Exception as e:
-                st.error(f"Ошибка при применении фильтров: {e}")
-                # Сбрасываем изменения
-                if (
-                    remove_weekends_checkbox
-                    != st.session_state.REMOVE_WEEKENDS_ENABLED
-                ):
-                    st.session_state.REMOVE_WEEKENDS_ENABLED = (
-                        not remove_weekends_checkbox
-                    )
-                if (
-                    operation_codes_multiselect is not None
-                    and operation_codes_multiselect
-                    != st.session_state.REMOVED_OPERATION_CODES
-                ):
-                    st.session_state.REMOVED_OPERATION_CODES = []
-                if (
-                    days_multiselect is not None
-                    and days_multiselect != st.session_state.REMOVED_DAYS
-                ):
-                    st.session_state.REMOVED_DAYS = []
 
-    # ========== ОТОБРАЖЕНИЕ ДАННЫХ ==========
+def _render_data_stats() -> None:
+    """Отображение статистики по данным."""
+    df = st.session_state.FILTERED_DATAFRAME
+    min_date = df["DATE"].min()
+    max_date = df["DATE"].max()
+
+    days_difference = (
+        (max_date - min_date).days + 1
+        if pd.notna(min_date) and pd.notna(max_date)
+        else 0
+    )
+
+    unique_ops = df["OPERATION_CODE"].nunique()
+    min_date_str = (
+        min_date.strftime("%d.%m.%Y") if pd.notna(min_date) else "N/A"
+    )
+    max_date_str = (
+        max_date.strftime("%d.%m.%Y") if pd.notna(max_date) else "N/A"
+    )
+
+    st.caption(
+        f"Строк: {len(df):,}, "
+        f"Уникальных кодов операций: {unique_ops}, "
+        f"Диапазон дат: {min_date_str}-{max_date_str}, "
+        f"Дней: {days_difference}"
+    )
+
+
+def _render_data_table() -> None:
+    """Отображение таблицы с данными."""
+    st.dataframe(
+        st.session_state.FILTERED_DATAFRAME,
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "DATE": st.column_config.DateColumn(format="DD.MM.YYYY")
+        },
+    )
+
+
+def main():
+    _init_session_state()
+
+    _render_upload_section()
+
+    if st.session_state.ROW_DATAFRAME is not None:
+        _render_filters()
+
     if st.session_state.FILTERED_DATAFRAME is not None:
-        # Извлечение минимальной и максимальной даты из текущих (отфильтрованных) данных
-        min_date = st.session_state.FILTERED_DATAFRAME["DATE"].min()
-        max_date = st.session_state.FILTERED_DATAFRAME["DATE"].max()
-        days_difference = (
-            (max_date - min_date).days + 1
-            if pd.notna(min_date) and pd.notna(max_date)
-            else 0
-        )
-
-        unique_ops = st.session_state.FILTERED_DATAFRAME[
-            "OPERATION_CODE"
-        ].nunique()
-        min_date_str = (
-            min_date.strftime("%d.%m.%Y") if pd.notna(min_date) else "N/A"
-        )
-        max_date_str = (
-            max_date.strftime("%d.%m.%Y") if pd.notna(max_date) else "N/A"
-        )
-        st.caption(
-            f"Строк: {len(st.session_state.FILTERED_DATAFRAME):,}, "
-            f"Уникальных кодов операций: {unique_ops}, "
-            f"Диапазон дат: {min_date_str}-{max_date_str}, "
-            f"Дней: {days_difference}"
-        )
-
-        # Отображение основных данных (текущих, после фильтрации)
-        st.dataframe(
-            st.session_state.FILTERED_DATAFRAME,
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "DATE": st.column_config.DateColumn(format="DD.MM.YYYY")
-            },
-        )
-
+        _render_data_stats()
+        _render_data_table()
     else:
         st.info("Загрузите данные или используйте тестовые.")
 
