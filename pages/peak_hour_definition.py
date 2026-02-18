@@ -62,16 +62,23 @@ def _render_aggregation_result() -> None:
     aggregated_df = st.session_state.AGGREGATED_BY_HOUR_AND_OPERATION
     aggregation_method = st.session_state.AGGREGATION_METHOD
 
+    # Находим час с максимальной общей интенсивностью
+    peak_hour = aggregated_df.sum(axis=1).idxmax()
+
+    # Сортируем колонки по убыванию значений в строке пикового часа
+    sorted_columns = aggregated_df.loc[peak_hour].sort_values(ascending=False).index.tolist()
+    sorted_df = aggregated_df[sorted_columns]
+
     st.info(
         f"**Метод агрегации:** "
         f"{'Среднее значение' if aggregation_method == 'mean' else '90-й перцентиль'}.  "
         f"**Час с максимальной общей интенсивностью:** "
-        f"{aggregated_df.sum(axis=1).idxmax()}",
+        f"{peak_hour}",
         icon=":material/info:",
     )
 
     st.dataframe(
-        aggregated_df,
+        sorted_df,
         width="stretch",
         height=800,
     )
