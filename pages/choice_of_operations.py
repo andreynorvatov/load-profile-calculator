@@ -251,7 +251,7 @@ def _render_operations_table(operations_df: pd.DataFrame) -> None:
     # Отображаем таблицу
     st.dataframe(
         styled_df,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -376,7 +376,7 @@ def _render_summary_chart(pivot_df: pd.DataFrame, operations_df: pd.DataFrame) -
         },
     )
 
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 
 def main():

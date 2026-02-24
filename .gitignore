@@ -12,11 +12,8 @@ wheels/
 
 # Artifacts and data (keep .gitkeep)
 artifacts/*
-!artifacts/.gitkeep
 data/*
-!data/.gitkeep
 doc/*
-!doc/.gitkeep
 
 # Environment variables
 .env

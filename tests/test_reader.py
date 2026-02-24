@@ -33,9 +33,9 @@ class TestReadUploadedFile:
 
     def test_read_valid_csv(self):
         """Тест чтения валидного CSV."""
-        csv_content = """OPERATION_CODE,OPERATION_COUNT,DATE,HOUR
-A,10,10.02.2026,10
-B,20,11.02.2026,11"""
+        csv_content = """OPERATION_CODE;OPERATION_COUNT;DATE;HOUR
+A;10;10.02.2026;10
+B;20;11.02.2026;11"""
 
         uploaded_file = MockUploadedFile(csv_content)
         df, filename = read_uploaded_file(uploaded_file)
@@ -48,9 +48,9 @@ B,20,11.02.2026,11"""
 
     def test_float_values_with_comma_decimal(self):
         """Тест числовых значений с запятой как десятичным разделителем."""
-        csv_content = """OPERATION_CODE,OPERATION_COUNT,DATE,HOUR
-A,"10,5",10.02.2026,10
-B,"20,7",11.02.2026,11"""
+        csv_content = """OPERATION_CODE;OPERATION_COUNT;DATE;HOUR
+A;"10,5";10.02.2026;10
+B;"20,7";11.02.2026;11"""
 
         uploaded_file = MockUploadedFile(csv_content)
         df, _ = read_uploaded_file(uploaded_file)
@@ -64,9 +64,9 @@ class TestReadCsv:
 
     def test_read_csv_file(self, tmp_path):
         """Тест чтения CSV файла с диска."""
-        csv_content = """OPERATION_CODE,OPERATION_COUNT,DATE,HOUR
-A,10,10.02.2026,10
-B,20,11.02.2026,11"""
+        csv_content = """OPERATION_CODE;OPERATION_COUNT;DATE;HOUR
+A;10;10.02.2026;10
+B;20;11.02.2026;11"""
 
         file_path = tmp_path / "test.csv"
         file_path.write_text(csv_content)

@@ -284,7 +284,7 @@ def _render_stats_table(
                 for metric, stats in min_max_from_aggregated_stats.items()
             ]
         )
-        st.dataframe(intensity_df, hide_index=True, use_container_width=True)
+        st.dataframe(intensity_df, hide_index=True, width="stretch")
     else:
         st.info("Нет данных о диапазоне интенсивности")
 

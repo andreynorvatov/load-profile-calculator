@@ -4,6 +4,8 @@
 
 import pandas as pd
 
+from src.config import WEEKEND_DAYS
+
 
 def remove_weekends(df: pd.DataFrame, date_column: str = "DATE") -> pd.DataFrame:
     """
@@ -28,7 +30,7 @@ def remove_weekends(df: pd.DataFrame, date_column: str = "DATE") -> pd.DataFrame
 
     # В pandas: понедельник=0, воскресенье=6
     # Выходные: суббота (5) и воскресенье (6)
-    mask = df[date_column].dt.weekday < 5  # только пн-пт (0-4)
+    mask = ~df[date_column].dt.weekday.isin(WEEKEND_DAYS)
     return df[mask].copy()
 
 

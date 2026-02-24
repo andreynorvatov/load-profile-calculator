@@ -4,6 +4,7 @@
 
 import pandas as pd
 
+from src.config import ALL_HOURS
 from src.config import METRIC_DEVIATION_MEAN
 from src.config import METRIC_DEVIATION_P90
 from src.config import METRIC_MEAN_HOUR
@@ -87,7 +88,7 @@ def aggregate_by_hour_and_day(
     )
 
     # Убедимся, что все часы от 0 до 23 присутствуют в индексе
-    all_hours = pd.Index(range(24), name=hour_column)
+    all_hours = pd.Index(ALL_HOURS, name=hour_column)
     pivot = pivot.reindex(all_hours, fill_value=0)
 
     # Сортируем колонки с датами по возрастанию
@@ -456,17 +457,15 @@ def aggregate_by_hour_and_operation(
     # Фильтрация дат, если указан exclude_dates
     if exclude_dates:
         df = df.copy()
-        # Преобразуем даты к строковому формату для сравнения
-        exclude_dates_str = [
-            pd.Timestamp(d).strftime("%Y-%m-%d") if not isinstance(d, str) else d
+        # Векторизованная фильтрация дат без использования apply()
+        # Преобразуем exclude_dates к формату Timestamp для сравнения
+        exclude_dates_ts = {
+            pd.Timestamp(d) if not isinstance(d, pd.Timestamp) else d
             for d in exclude_dates
-        ]
-        # Преобразуем колонку с датами в строки для фильтрации
-        df["_date_str"] = df[date_column].apply(
-            lambda x: pd.Timestamp(x).strftime("%Y-%m-%d")
-        )
-        df = df[~df["_date_str"].isin(exclude_dates_str)]
-        df = df.drop(columns=["_date_str"])
+        }
+        # Нормализуем даты в DataFrame для корректного сравнения (убираем время)
+        df_dates = df[date_column].dt.normalize()
+        df = df[~df_dates.isin(exclude_dates_ts)]
 
     # Определяем функцию агрегации в зависимости от параметра aggregation
     if aggregation == "mean":
@@ -490,7 +489,7 @@ def aggregate_by_hour_and_operation(
     )
 
     # Убедимся, что все часы от 0 до 23 присутствуют в индексе
-    all_hours = pd.Index(range(24), name=hour_column)
+    all_hours = pd.Index(ALL_HOURS, name=hour_column)
     pivot = pivot.reindex(all_hours, fill_value=0)
 
     # Сортируем колонки по алфавиту (коды операций)

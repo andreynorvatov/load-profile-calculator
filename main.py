@@ -1,5 +1,9 @@
 import streamlit as st
 
+from src.config import PAGE_ICON
+from src.config import PAGE_LAYOUT
+from src.config import PAGE_TITLE
+
 # Инициализация страниц
 data_upload_page = st.Page(
     "pages/data_upload.py",
@@ -28,7 +32,7 @@ choice_of_operations_page = st.Page(
 intensity_definition_page = st.Page(
     "pages/intensity_definition.py",
     title="Определение интенсивности",
-    icon=":material/water_drop:",
+    icon=":material/fact_check:",
 )
 
 info_page = st.Page(
@@ -40,10 +44,14 @@ info_page = st.Page(
 
 # Настройка страницы
 st.set_page_config(
-    page_title="Расчет профиля НТ",
-    page_icon=":material/calculate:",
-    layout="wide",
+    page_title=PAGE_TITLE,
+    page_icon=PAGE_ICON,
+    layout=PAGE_LAYOUT,
     initial_sidebar_state="expanded",
+)
+
+st.logo(
+    image=":material/bar_chart:",
 )
 
 # Добавление страниц к группам

@@ -2,7 +2,64 @@
 Компоненты боковой панели (sidebar) для фильтрации данных.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pandas as pd
 import streamlit as st
+
+if TYPE_CHECKING:
+    pass
+
+
+def get_unique_operation_codes(df: pd.DataFrame) -> list[str]:
+    """
+    Получение отсортированного списка уникальных кодов операций.
+
+    Args:
+        df: DataFrame с данными
+
+    Returns:
+        Отсортированный список уникальных кодов операций
+    """
+    if "OPERATION_CODE" not in df.columns:
+        return []
+    return sorted(df["OPERATION_CODE"].dropna().unique().tolist())
+
+
+def get_unique_dates(df: pd.DataFrame) -> list[str]:
+    """
+    Получение отсортированного списка уникальных дат в формате YYYY-MM-DD.
+
+    Args:
+        df: DataFrame с данными
+
+    Returns:
+        Отсортированный список уникальных дат
+    """
+    if "DATE" not in df.columns:
+        return []
+    unique_dates = df["DATE"].dropna().dt.date.unique()
+    return sorted([d.strftime("%Y-%m-%d") for d in unique_dates])
+
+
+def get_weekdays_only(dates: list[str]) -> list[str]:
+    """
+    Фильтрация списка дат, оставляя только будние дни (пн-пт).
+
+    Args:
+        dates: Список дат в формате YYYY-MM-DD
+
+    Returns:
+        Список дат без выходных (суббота и воскресенье)
+    """
+    weekdays = []
+    for date_str in dates:
+        date_obj = pd.to_datetime(date_str)
+        if date_obj.weekday() < 5:
+            weekdays.append(date_str)
+    return weekdays
 
 
 def render_filter_sidebar() -> tuple[bool, list[str] | None, list[str] | None]:

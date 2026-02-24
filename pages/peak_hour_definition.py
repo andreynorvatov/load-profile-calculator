@@ -53,7 +53,7 @@ def _render_charts(pivot_df: pd.DataFrame):
             xaxis={"tickmode": "linear", "tick0": 0, "dtick": 1},
             hovermode="x unified",
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         st.divider()
 
@@ -98,7 +98,7 @@ def _render_charts(pivot_df: pd.DataFrame):
             xaxis={"tickmode": "linear", "tick0": 0, "dtick": 1},
             hovermode="x unified",
         )
-        st.plotly_chart(fig_top3, use_container_width=True)
+        st.plotly_chart(fig_top3, width="stretch")
 
         st.divider()
 
@@ -138,7 +138,7 @@ def _render_charts(pivot_df: pd.DataFrame):
             xaxis={"tickmode": "linear", "tick0": 0, "dtick": 1},
             hovermode="x unified",
         )
-        st.plotly_chart(fig_top1, use_container_width=True)
+        st.plotly_chart(fig_top1, width="stretch")
 
     with tab2:
         st.markdown("##### Тепловая карта интенсивности")
@@ -159,7 +159,7 @@ def _render_charts(pivot_df: pd.DataFrame):
             xaxis={"tickmode": "linear"},
             yaxis={"tickmode": "linear", "tick0": 0, "dtick": 1},
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     with tab3:
         st.markdown("##### Пиковые значения по операциям")
@@ -173,7 +173,7 @@ def _render_charts(pivot_df: pd.DataFrame):
             yaxis_title="Интенсивность",
             xaxis={"tickmode": "linear"},
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 
 def _init_session_state():
@@ -297,7 +297,7 @@ def _render_peak_hour_table(pivot_df: pd.DataFrame) -> pd.DataFrame:
 
     # Форматируем отображение числовых значений
     styled_df = sorted_pivot_df.style.format("{:.2f}")
-    st.dataframe(styled_df, use_container_width=True)
+    st.dataframe(styled_df, width="stretch")
 
     return sorted_pivot_df
 
@@ -359,7 +359,7 @@ def _render_summary_metrics(pivot_df: pd.DataFrame) -> pd.DataFrame:
 
     st.dataframe(
         metrics_df,
-        use_container_width=True,
+        width="stretch",
         column_config={
             "Отклонение, %": st.column_config.NumberColumn(
                 "Отклонение, %",

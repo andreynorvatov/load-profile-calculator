@@ -12,6 +12,9 @@ DATA_DIR = BASE_DIR / "data"
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
 DOCS_DIR = BASE_DIR / "doc"
 
+# Диапазон часов (0-23)
+ALL_HOURS = range(24)
+
 # Оптимизированные типы данных для колонок
 COLUMN_DTYPES: dict[str, str] = {
     "OPERATION_CODE": "string",
@@ -23,7 +26,7 @@ COLUMN_DTYPES: dict[str, str] = {
 REQUIRED_COLUMNS = ["OPERATION_CODE", "OPERATION_COUNT", "DATE", "HOUR"]
 
 # Статистические колонки в агрегированных данных
-STAT_COLUMNS = ["Ср.знач", "90%", "Процентное распределение"]
+STAT_COLUMNS = ["Ср.знач", "90%"]
 
 # Названия метрик для отчётов
 METRIC_PEAK_HOUR = "Пик-час дня"
@@ -34,5 +37,21 @@ METRIC_DEVIATION_P90 = "Отклонение пик-часа дня от общ�
 
 # Настройки Streamlit
 PAGE_TITLE = "Расчет профиля НТ"
-PAGE_ICON = ":material/calculate:"
+PAGE_ICON = ":material/bar_chart:"
 PAGE_LAYOUT = "wide"
+
+# Методы агрегации
+AGGREGATION_METHODS = ["mean", "p90"]
+
+# Дни недели (понедельник=0, воскресенье=6)
+WEEKDAY_NAMES = {
+    0: "Понедельник",
+    1: "Вторник",
+    2: "Среда",
+    3: "Четверг",
+    4: "Пятница",
+    5: "Суббота",
+    6: "Воскресенье",
+}
+
+WEEKEND_DAYS = {5, 6}  # Суббота и воскресенье
