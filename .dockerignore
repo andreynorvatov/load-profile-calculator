@@ -1,0 +1,44 @@
+# Исключаемые директории
+artifacts/
+data/
+doc/
+tests/
+htmlcov/
+.venv/
+.idea/
+.qwen/
+**/.git
+**/__pycache__/
+**/*.pyc
+
+# Кэш и временные файлы
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+.git/
+.gitignore
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# Файлы разработки
+.env
+.env.local
+*.md
+!README.md
+Dockerfile
+.dockerignore
+
+# Логи и отчеты
+*.log
+coverage.xml
+.coverage
+
+# IDE
+.vscode/
+*.swp
+*.swo
+*~
